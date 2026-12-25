@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حاسبة أبو عبدالعزيز - العالمي</title>
+    <!-- تحميل خط Cairo من Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- تحميل Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        nassrYellow: '#FFCC00',
+                        nassrGold: '#E6B800',
+                        nassrBlue: '#002F6C',
+                        nassrDarkBlue: '#001B3F',
+                        nassrDeep: '#00122A'
+                    },
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: radial-gradient(circle at top right, #003b87 0%, #002F6C 40%, #00122A 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* تأثيرات الإضاءة الخلفية */
+        .glow-yellow {
+            position: fixed;
+            width: 320px;
+            height: 320px;
+            background: rgba(255, 204, 0, 0.14);
+            filter: blur(90px);
+            border-radius: 50%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* تصميم الزجاج العصري */
+        .glass-card {
+            background: rgba(0, 27, 63, 0.72);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 204, 0, 0.25);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65), 0 0 30px rgba(255, 204, 0, 0.08);
+        }
+
+        /* تأثير الضغط على الأزرار */
+        .calc-btn {
+            transition: all 0.14s cubic-bezier(0.4, 0, 0.2, 1);
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .calc-btn:active {
+            transform: scale(0.92);
+        }
+
+        .btn-num {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+        }
+
+        .btn-num:hover {
+            background: rgba(255, 255, 255, 0.16);
+            border-color: rgba(255, 204, 0, 0.35);
+        }
+
+        .btn-op {
+            background: linear-gradient(135deg, #FFCC00 0%, #E6B800 100%);
+            color: #001B3F;
+            box-shadow: 0 4px 12px rgba(255, 204, 0, 0.25);
+        }
+
+        .btn-op:hover {
+            background: linear-gradient(135deg, #ffda33 0%, #f0c200 100%);
+            box-shadow: 0 6px 16px rgba(255, 204, 0, 0.4);
+        }
+
+        .btn-func {
+            background: rgba(255, 204, 0, 0.14);
+            border: 1px solid rgba(255, 204, 0, 0.3);
+            color: #FFCC00;
+        }
+
+        .btn-func:hover {
+            background: rgba(255, 204, 0, 0.24);
+        }
+
+        /* شريط تمرير أنيق للسجل */
+        .custom-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(255, 204, 0, 0.5);
+            border-radius: 10px;
+        }
+
+        /* إبقاء الأرقام والعمليات من اليسار لليمين في شاشة العرض */
+        .ltr-display {
+            direction: ltr;
+            text-align: left;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* حركة لطيفة عند ظهور السجل */
+        .history-panel {
+            transition: max-height 0.35s ease, opacity 0.3s ease, margin 0.3s ease;
+            overflow: hidden;
+        }
+        .history-closed {
+            max-height: 0;
+            opacity: 0;
+            margin-top: 0;
+        }
+        .history-open {
+            max-height: 220px;
+            opacity: 1;
+            margin-top: 12px;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4 sm:p-6 relative text-white">
+
+    <!-- إضاءات خلفية بألوان العالمي -->
+    <div class="glow-yellow -top-20 -right-20"></div>
+    <div class="glow-yellow -bottom-24 -left-24" style="background: rgba(0, 80, 179, 0.35);"></div>
+
+    <!-- الحاوية الرئيسية -->
+    <main class="w-full max-w-sm sm:max-w-[400px] z-10 flex flex-col gap-3">
+        
+        <!-- بطاقة الآلة الحاسبة -->
+        <div class="glass-card rounded-3xl p-5 sm:p-6 flex flex-col gap-4">
+            
+            <!-- الترويسة: شعار النصر + العنوان + زر السجل -->
+            <header class="flex items-center justify-between border-b border-nassrYellow/20 pb-3.5">
+                <div class="flex items-center gap-3">
+                    <!-- شعار نادي النصر السعودي (SVG مدمج وأنيق) -->
+                    <div class="w-12 h-12 sm:w-14 sm:h-14 shrink-0 drop-shadow-[0_0_10px_rgba(255,204,0,0.35)]">
+                        <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+                            <!-- التاج الملكي في الأعلى -->
+                            <path d="M40 24 L45 12 L53 19 L60 8 L67 19 L75 12 L80 24 Z" fill="#FFCC00" stroke="#001B3F" stroke-width="2" stroke-linejoin="round"/>
+                            <circle cx="45" cy="11" r="2" fill="#FFCC00"/>
+                            <circle cx="60" cy="7" r="2.2" fill="#FFCC00"/>
+                            <circle cx="75" cy="11" r="2" fill="#FFCC00"/>
+                            <rect x="41" y="23" width="38" height="4" rx="1.5" fill="#FFCC00" stroke="#001B3F" stroke-width="1"/>
+                            
+                            <!-- الدائرة الخارجية الصفراء -->
+                            <circle cx="60" cy="68" r="42" fill="#FFCC00" stroke="#001B3F" stroke-width="2.5"/>
+                            <!-- الحلقة الزرقاء -->
+                            <circle cx="60" cy="68" r="35" fill="#002F6C"/>
+                            <!-- الدائرة الداخلية الصفراء -->
+                            <circle cx="60" cy="68" r="28" fill="#FFCC00"/>
+                            
+                            <!-- خريطة الجزيرة العربية المبسطة باللون الأزرق -->
+                            <path d="M46 53 
+                                     L52 50 L60 54 L68 57 L74 63 
+                                     L76 68 L72 74 L67 78 L62 83 
+                                     L55 86 L49 84 L46 78 L48 70 
+                                     L43 64 L44 58 Z" 
+                                  fill="#002F6C" stroke="#001B3F" stroke-width="1" stroke-linejoin="round"/>
+                            
+                            <!-- نجمة صغيرة أو لمسة جمالية -->
+                            <circle cx="60" cy="68" r="3" fill="#FFCC00"/>
+                            
+                            <!-- شريط نصي خفيف في الحلقة السفلية -->
+                            <text x="60" y="99" font-family="Cairo, sans-serif" font-size="8.5" font-weight="800" fill="#FFCC00" text-anchor="middle">العالمي</text>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-extrabold text-nassrYellow leading-tight tracking-wide">
+                            حاسبة أبو عبدالعزيز
+                        </h1>
+                        <p class="text-[11px] text-blue-200/80 font-semibold">
+                            إصدار العالمي • 1955
+                        </p>
+                    </div>
+                </div>
+
+                <!-- زر إظهار/إخفاء سجل العمليات -->
+                <button id="toggleHistoryBtn" title="سجل العمليات" class="calc-btn p-2.5 rounded-xl bg-white/5 hover:bg-nassrYellow/20 border border-nassrYellow/25 text-nassrYellow flex items-center gap-1.5 text-xs font-bold">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span class="hidden sm:inline">السجل</span>
+                </button>
+            </header>
+
+            <!-- شاشة العرض -->
+            <div class="bg-nassrDeep/90 rounded-2xl p-4 border border-nassrYellow/25 shadow-inner flex flex-col justify-between min-h-[110px]">
+                <!-- رسالة الخطأ اللطيفة (مخفية افتراضياً) -->
+                <div id="errorToast" class="hidden text-xs font-bold text-amber-300 bg-red-900/50 border border-red-400/40 rounded-lg px-2.5 py-1 mb-1 text-center">
+                    لا يمكن القسمة على صفر!
+                </div>
+                
+                <!-- العملية السابقة / الجارية -->
+                <div id="expressionDisplay" class="ltr-display text-sm text-blue-200/75 min-h-[22px] overflow-x-auto whitespace-nowrap custom-scroll font-semibold"></div>
+                
+                <!-- النتيجة الحالية -->
+                <div id="resultDisplay" class="ltr-display text-3xl sm:text-4xl font-extrabold text-white overflow-x-auto whitespace-nowrap custom-scroll tracking-wider">0</div>
+            </div>
+
+            <!-- لوحة سجل العمليات (قابلة للطي) -->
+            <div id="historyPanel" class="history-panel history-closed">
+                <div class="bg-nassrDeep/75 rounded-2xl border border-nassrYellow/20 p-3">
+                    <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-white/10">
+                        <span class="text-xs font-bold text-nassrYellow">آخر العمليات الحسابية</span>
+                        <button id="clearHistoryBtn" class="text-[11px] text-red-300 hover:text-red-200 font-semibold transition">مسح السجل</button>
+                    </div>
+                    <ul id="historyList" class="space-y-1.5 max-h-[140px] overflow-y-auto custom-scroll pr-1 text-xs">
+                        <li class="text-blue-200/50 text-center py-3">لا توجد عمليات مسجلة بعد</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- شبكة الأزرار (مع توجيه LTR للأزرار لترتيب الأرقام القياسي المريح) -->
+            <div class="grid grid-cols-4 gap-2.5 sm:gap-3" dir="ltr">
+                <!-- الصف 1 -->
+                <button data-action="clear" class="calc-btn btn-func rounded-2xl py-3.5 sm:py-4 text-lg font-extrabold" title="مسح الكل (Esc)">C</button>
+                <button data-action="backspace" class="calc-btn btn-func rounded-2xl py-3.5 sm:py-4 text-lg font-extrabold flex items-center justify-center" title="تراجع (Backspace)">
+                    ⌫
+                </button>
+                <button data-action="percent" class="calc-btn btn-func rounded-2xl py-3.5 sm:py-4 text-lg font-extrabold">%</button>
+                <button data-operator="/" class="calc-btn btn-op rounded-2xl py-3.5 sm:py-4 text-2xl font-extrabold">÷</button>
+
+                <!-- الصف 2 -->
+                <button data-number="7" class="calc-btn btn-num rounded-2xl py-3.5 sm:py-4 text-xl font-bold">7</button>
+                <button data-number="8" class="calc-btn btn-num rounded-2xl py-3.5 sm:py-4 text-xl font-bold">8</button>
+                <button data-number="9" class="calc-btn btn-num rounded-2xl py-3.5 sm:py-4 text-xl font-bold">9</button>
+                <button data-operator="*" class="calc-btn btn-op rounded-2xl py-3.5 sm:py-4 text-2xl font-extrabold">×</button>
+
+                <!-- الصف 3 -->
+                <button data-number="4" class="calc-btn btn-num rounded-2xl py-3.5 sm:py-4 text-xl font-bold">4</button>
+                <button data-number="5" class="calc-btn btn-num rounded-2xl py-3.5 sm:py-4 text-xl font-bold">5</button>
+                <button data-number="6" class="calc-btn btn-num rounded-2xl py-3.5 sm:py-4 text-xl font-bold">6</button>
+                <button data-operator="-" class="calc-btn btn-op rounded-2xl py-3.5 sm:py-4 text-2xl font-extrabold">−</button>
+
+                <!-- الصف 4 -->
+                <button data-number="1" class="calc-btn btn-num rounded-2xl py-3.5 sm:py-4 text-xl font-bold">1</button>
+                <button data-number="2" class="calc-btn btn-num rounded-2xl py-3.5 sm:py-4 text-xl font-bold">2</button>
+                <button data-number="3" class="calc-btn btn-num rounded-2xl py-3.5 sm:py-4 text-xl font-bold">3</button>
+                <button data-operator="+" class="calc-btn btn-op rounded-2xl py-3.5 sm:py-4 text-2xl font-extrabold">+</button>
+
+                <!-- الصف 5 -->
+                <button data-action="negate" class="calc-btn btn-num rounded-2xl py-3.5 sm:py-4 text-lg font-bold text-nassrYellow">±</button>
+                <button data-number="0" class="calc-btn btn-num rounded-2xl py-3.5 sm:py-4 text-xl font-bold">0</button>
+                <button data-action="decimal" class="calc-btn btn-num rounded-2xl py-3.5 sm:py-4 text-2xl font-extrabold">.</button>
+                <button data-action="equals" class="calc-btn btn-op rounded-2xl py-3.5 sm:py-4 text-2xl font-extrabold ring-2 ring-white/20">=</button>
+            </div>
+        </div>
+
+        <!-- التذييل -->
+        <footer class="text-center py-1">
+            <p class="text-xs sm:text-sm font-bold text-nassrYellow/90 drop-shadow">
+                حاسبة أبو عبدالعزيز - العالمي
+            </p>
+        </footer>
+    </main>
+
+    <!-- المنطق البرمجي للآلة الحاسبة -->
+    <script>
+        (function () {
+            // عناصر الواجهة
+            const expressionDisplay = document.getElementById('expressionDisplay');
+            const resultDisplay = document.getElementById('resultDisplay');
+            const errorToast = document.getElementById('errorToast');
+            const toggleHistoryBtn = document.getElementById('toggleHistoryBtn');
+            const historyPanel = document.getElementById('historyPanel');
+            const historyList = document.getElementById('historyList');
+            const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+            // متغيرات حالة الحاسبة
+            let currentInput = '0';
+            let previousInput = '';
+            let operator = null;
+            let shouldResetScreen = false;
+            let history = [];
+
+            // إخفاء رسالة الخطأ تلقائياً
+            let errorTimeout;
+            function showError(msg) {
+                errorToast.textContent = msg;
+                errorToast.classList.remove('hidden');
+                clearTimeout(errorTimeout);
+                errorTimeout = setTimeout(() => {
+                    errorToast.classList.add('hidden');
+                }, 2800);
+            }
+
+            // تحويل رمز العملية للعرض الجمالي
+            function getOpSymbol(op) {
+                const map = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+                return map[op] || op;
+            }
+
+            // تنسيق الأرقام لتجنب أخطاء الفاصلة العائمة الطويلة
+            function formatNumber(numStr) {
+                if (numStr === '' || numStr === '-') return numStr;
+                const num = Number(numStr);
+                if (!Number.isFinite(num)) return 'Error';
+                // إزالة الأصفار الزائدة بعد الفاصلة العشرية وتقريب الكسور الطويلة
+                const rounded = Math.round((num + Number.EPSILON) * 1e10) / 1e10;
+                return rounded.toString();
+            }
+
+            // تحديث الشاشة
+            function updateDisplay() {
+                resultDisplay.textContent = currentInput;
+                if (previousInput && operator) {
+                    expressionDisplay.textContent = `${previousInput} ${getOpSymbol(operator)}`;
+                } else {
+                    expressionDisplay.textContent = '';
+                }
+            }
+
+            // إدخال رقم
+            function appendNumber(num) {
+                errorToast.classList.add('hidden');
+                if (shouldResetScreen) {
+                    currentInput = num;
+                    shouldResetScreen = false;
+                } else {
+                    if (currentInput === '0') {
+                        currentInput = num;
+                    } else if (currentInput.length < 16) {
+                        currentInput += num;
+                    }
+                }
+                updateDisplay();
+            }
+
+            // إضافة فاصلة عشرية
+            function appendDecimal() {
+                errorToast.classList.add('hidden');
+                if (shouldResetScreen) {
+                    currentInput = '0.';
+                    shouldResetScreen = false;
+                    updateDisplay();
+                    return;
+                }
+                if (!currentInput.includes('.')) {
+                    currentInput += '.';
+                    updateDisplay();
+                }
+            }
+
+            // مسح الكل
+            function clearAll() {
+                currentInput = '0';
+                previousInput = '';
+                operator = null;
+                shouldResetScreen = false;
+                errorToast.classList.add('hidden');
+                updateDisplay();
+            }
+
+            // تراجع عن آخر رقم
+            function backspace() {
+                if (shouldResetScreen) {
+                    clearAll();
+                    return;
+                }
+                if (currentInput.length > 1) {
+                    currentInput = currentInput.slice(0, -1);
+                    if (currentInput === '-') currentInput = '0';
+                } else {
+                    currentInput = '0';
+                }
+                updateDisplay();
+            }
+
+            // تغيير الإشارة (+/-)
+            function negate() {
+                if (currentInput === '0') return;
+                if (currentInput.startsWith('-')) {
+                    currentInput = currentInput.slice(1);
+                } else {
+                    currentInput = '-' + currentInput;
+                }
+                updateDisplay();
+            }
+
+            // النسبة المئوية (%)
+            function percent() {
+                const value = parseFloat(currentInput);
+                if (isNaN(value)) return;
+                currentInput = formatNumber((value / 100).toString());
+                updateDisplay();
+            }
+
+            // اختيار عملية حسابية
+            function chooseOperator(nextOp) {
+                errorToast.classList.add('hidden');
+                if (operator && !shouldResetScreen) {
+                    calculate(false);
+                }
+                previousInput = currentInput;
+                operator = nextOp;
+                shouldResetScreen = true;
+                updateDisplay();
+            }
+
+            // إضافة عملية إلى السجل
+            function addToHistory(expr, res) {
+                history.unshift({ expr, res });
+                if (history.length > 15) history.pop();
+                renderHistory();
+            }
+
+            // عرض السجل في الواجهة
+            function renderHistory() {
+                if (history.length === 0) {
+                    historyList.innerHTML = '<li class="text-blue-200/50 text-center py-3">لا توجد عمليات مسجلة بعد</li>';
+                    return;
+                }
+                historyList.innerHTML = '';
+                history.forEach(item => {
+                    const li = document.createElement('li');
+                    li.className = 'flex items-center justify-between bg-white/5 hover:bg-white/10 rounded-lg px-2.5 py-1.5 cursor-pointer transition border border-white/5';
+                    li.title = 'اضغط لاستخدام هذه النتيجة';
+                    li.innerHTML = `
+                        <span class="ltr-display text-blue-200/75 truncate max-w-[60%]">${item.expr}</span>
+                        <span class="ltr-display text-nassrYellow font-bold">= ${item.res}</span>
+                    `;
+                    li.addEventListener('click', () => {
+                        currentInput = item.res;
+                        shouldResetScreen = true;
+                        updateDisplay();
+                    });
+                    historyList.appendChild(li);
+                });
+            }
+
+            // تنفيذ العملية الحسابية
+            function calculate(record = true) {
+                if (!operator || !previousInput) return;
+
+                const a = parseFloat(previousInput);
+                const b = parseFloat(currentInput);
+                if (isNaN(a) || isNaN(b)) return;
+
+                let result;
+                switch (operator) {
+                    case '+':
+                        result = a + b;
+                        break;
+                    case '-':
+                        result = a - b;
+                        break;
+                    case '*':
+                        result = a * b;
+                        break;
+                    case '/':
+                        if (b === 0) {
+                            showError('عذراً، لا يمكن القسمة على صفر!');
+                            shouldResetScreen = true;
+                            return;
+                        }
+                        result = a / b;
+                        break;
+                    default:
+                        return;
+                }
+
+                const formattedResult = formatNumber(result.toString());
+                const exprText = `${previousInput} ${getOpSymbol(operator)} ${currentInput}`;
+
+                if (record) {
+                    addToHistory(exprText, formattedResult);
+                    expressionDisplay.textContent = `${exprText} =`;
+                }
+
+                currentInput = formattedResult;
+                previousInput = '';
+                operator = null;
+                shouldResetScreen = true;
+                resultDisplay.textContent = currentInput;
+            }
+
+            // ربط أحداث الأزرار
+            document.querySelectorAll('[data-number]').forEach(btn => {
+                btn.addEventListener('click', () => appendNumber(btn.dataset.number));
+            });
+
+            document.querySelectorAll('[data-operator]').forEach(btn => {
+                btn.addEventListener('click', () => chooseOperator(btn.dataset.operator));
+            });
+
+            document.querySelectorAll('[data-action]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const action = btn.dataset.action;
+                    if (action === 'clear') clearAll();
+                    else if (action === 'backspace') backspace();
+                    else if (action === 'decimal') appendDecimal();
+                    else if (action === 'percent') percent();
+                    else if (action === 'negate') negate();
+                    else if (action === 'equals') calculate(true);
+                });
+            });
+
+            // إظهار / إخفاء السجل
+            toggleHistoryBtn.addEventListener('click', () => {
+                historyPanel.classList.toggle('history-closed');
+                historyPanel.classList.toggle('history-open');
+            });
+
+            // مسح السجل
+            clearHistoryBtn.addEventListener('click', () => {
+                history = [];
+                renderHistory();
+            });
+
+            // دعم الإدخال عبر لوحة المفاتيح
+            window.addEventListener('keydown', (e) => {
+                const key = e.key;
+                if (key >= '0' && key <= '9') {
+                    appendNumber(key);
+                } else if (key === '.') {
+                    appendDecimal();
+                } else if (key === '+' || key === '-' || key === '*' || key === '/') {
+                    e.preventDefault();
+                    chooseOperator(key);
+                } else if (key === 'Enter' || key === '=') {
+                    e.preventDefault();
+                    calculate(true);
+                } else if (key === 'Backspace') {
+                    backspace();
+                } else if (key === 'Escape' || key.toLowerCase() === 'c') {
+                    clearAll();
+                } else if (key === '%') {
+                    percent();
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
