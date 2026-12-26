@@ -260,6 +260,8 @@ body.shift-active button.calc[data-sub]::before{font-size:10.5px;background:rgba
 .photo-solutions-title small{display:block;color:#ffe45c;font-size:13px;font-weight:800}
 .photo-solutions-close{flex:0 0 auto;border:0;border-radius:14px;padding:11px 18px;font-family:inherit;font-size:16px;font-weight:950;color:#102006;background:linear-gradient(180deg,#b7e36b,#7fb32e);box-shadow:0 4px 0 #4d721c;cursor:pointer;touch-action:manipulation}
 .photo-solutions-close:active{transform:translateY(3px);box-shadow:0 1px 0 #4d721c}
+#photoRetry{display:none;grid-column:1/-1;background:linear-gradient(180deg,#ffe45c,#d9b91f);color:#171717}
+#photoRetry.show{display:block}
 .photo-modal.solutions-fullscreen .photo-count{display:none}
 </style>
 </head>
@@ -293,6 +295,7 @@ body.shift-active button.calc[data-sub]::before{font-size:10.5px;background:rgba
   <div id="photoSolutionsBar" class="photo-solutions-bar"><div id="photoSolutionsTitle" class="photo-solutions-title">الحلول</div><button id="photoSolutionsClose" class="photo-solutions-close" type="button" aria-label="إغلاق الحلول والعودة لخيارات الحاسبة">إغلاق ✕</button></div>
    <div id="photoResult" class="photo-result" aria-live="polite" title="اضغط لعرض الحلول بملء الشاشة"></div>
   <div class="photo-actions">
+   <button id="photoRetry" type="button">إعادة المحاولة</button>
    <button id="photoSolve" class="photo-primary" type="button">حل المسألة</button>
    <button id="photoAgain" class="photo-secondary" type="button">صورة أخرى</button>
    <button id="photoInsertExpr" class="photo-secondary" type="button">وضع المسألة في الحاسبة</button>
@@ -703,7 +706,7 @@ document.getElementById('toggleHistory').addEventListener('click',function(){doc
 document.getElementById('clearHistory').addEventListener('click',function(){history=[];renderHistory()});
 
 // Photo math: free client-side OCR, no API key and no image upload to a server.
-var photoBtn=document.getElementById('photoMathBtn'),photoInput=document.getElementById('photoMathInput'),albumInput=document.getElementById('albumMathInput'),sourceModal=document.getElementById('sourceModal'),photoModal=document.getElementById('photoModal'),photoPreview=document.getElementById('photoPreview'),photoStatus=document.getElementById('photoStatus'),photoText=document.getElementById('photoText'),photoResult=document.getElementById('photoResult'),photoLastResult='';
+var photoBtn=document.getElementById('photoMathBtn'),photoInput=document.getElementById('photoMathInput'),albumInput=document.getElementById('albumMathInput'),sourceModal=document.getElementById('sourceModal'),photoModal=document.getElementById('photoModal'),photoPreview=document.getElementById('photoPreview'),photoStatus=document.getElementById('photoStatus'),photoText=document.getElementById('photoText'),photoResult=document.getElementById('photoResult'),photoRetry=document.getElementById('photoRetry'),photoLastResult='',photoLastFile=null,photoCacheKey='';
 function openPhoto(){photoModal.classList.add('open')}
 function openSource(){sourceModal.classList.add('open')}
 function closeSource(){sourceModal.classList.remove('open')}
@@ -1231,22 +1234,27 @@ async function ocrDigits(worker,blob){
 }
 
 var AI_SOLVER_URL='https://sultancalc-solver.darkenfeather1.workers.dev/solve';
-function compressImageForAi(file){
+function compressImageForAi(file,profile){
+ profile=profile||{};
  return new Promise(function(resolve,reject){
   var img=new Image(),url=URL.createObjectURL(file);
   img.onload=function(){
    try{
-    var scale=Math.min(2000/Math.max(img.width,img.height),Math.max(1,1400/Math.max(img.width,1)));
-    scale=Math.min(scale,3);
+    // Keep A4 text readable without sending an oversized 1400x2300 image:
+    // smaller payloads are faster and far less likely to hit service limits.
+    var targetWidth=profile.width||1150;
+    var scale=Math.min(targetWidth/Math.max(img.width,1),1750/Math.max(img.height,1));
+    if(img.width<900)scale=Math.min(scale,Math.max(1,1000/Math.max(img.width,1)));
+    scale=Math.max(.25,Math.min(scale,2.4));
     var iw=Math.max(1,Math.round(img.width*scale)),ih=Math.max(1,Math.round(img.height*scale));
-    var banner=Math.max(150,Math.round(iw*0.28));
+    var banner=Math.max(118,Math.round(iw*0.19));
     var c=document.createElement('canvas');
     c.width=iw;c.height=ih+banner;
     var ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
     ctx.fillStyle='#000';ctx.textAlign='left';ctx.textBaseline='top';
-    var fs=Math.max(26,Math.round(iw*0.036));ctx.font='bold '+fs+'px Arial,sans-serif';
-    var note=['IMPORTANT: Solve ALL questions visible below,','every numbered question. Do not stop at the first.','problem: ALL questions numbered 1) 2) 3) ...','answer: ALL final answers numbered in same order.','steps: one entry per question, prefixed by its number.','Plain readable math only. No LaTeX. No dollar signs.'];
-    note.forEach(function(line,i){ctx.fillText(line,18,14+i*(fs+8))});
+    var fs=Math.max(24,Math.round(iw*0.034));ctx.font='bold '+fs+'px Arial,sans-serif';
+    var note=['Solve ALL numbered questions below. Do not stop at first.','problem: every question numbered 1) 2) 3) ...','answer: every final answer numbered in same order.','steps: one numbered entry per question. Plain math, no LaTeX.'];
+    note.forEach(function(line,i){ctx.fillText(line,16,12+i*(fs+7))});
     ctx.drawImage(img,0,banner,iw,ih);
     URL.revokeObjectURL(url);
     c.toBlob(function(blob){
@@ -1255,7 +1263,7 @@ function compressImageForAi(file){
      reader.onload=function(){resolve({mimeType:'image/jpeg',imageBase64:String(reader.result).split(',')[1]})};
      reader.onerror=function(){reject(new Error('تعذر تجهيز الصورة'))};
      reader.readAsDataURL(blob);
-    },'image/jpeg',0.9);
+    },'image/jpeg',profile.quality||0.86);
    }catch(e){reject(e)}
   };
   img.onerror=function(){URL.revokeObjectURL(url);reject(new Error('تعذر فتح الصورة'))};
@@ -1284,74 +1292,155 @@ function splitLegacyMultiProblem(data){
   return {problem:p.replace(/[،,]\s*$/,''),answer:ans[i].replace(/[،,]\s*$/,''),steps:st.length?st:[],resultValue:''};
  });
 }
-async function solveWithAi(file){
- var payload=await compressImageForAi(file);
+function solverDelay(ms){return new Promise(function(resolve){setTimeout(resolve,ms)})}
+function solverError(code,status,message){
+ var e=new Error(message||code);e.code=code;e.status=status||0;
+ e.retryable=status===0||status===408||status===425||status===429||status>=500||code==='AI_BAD_RESPONSE'||code==='AI_INCOMPLETE'||code==='AI_UNREACHABLE'||code==='AI_QUOTA'||code==='RATE_LIMITED';
+ return e;
+}
+function validateAiProblems(data,responseOk,status){
+ var problems=data&&Array.isArray(data.problems)?data.problems.filter(function(item){return item&&String(item.problem||'').trim()&&String(item.answer||'').trim()}):[];
+ if(!problems.length&&data&&data.problem&&data.answer)problems=splitLegacyMultiProblem(data)||[{problem:data.problem,answer:data.answer,steps:data.steps,resultValue:data.resultValue}];
+ if(!responseOk||!data)throw solverError((data&&data.error)||'AI_UNAVAILABLE',status);
+ if(data.readable!==true||!problems.length)throw solverError((data&&data.error)||'AI_BAD_RESPONSE',status||502);
+ var joined=problems.map(function(item){return String(item.problem)+' '+String(item.answer)}).join(' ');
+ if(/الصيغة غير مكتملة|AI_UNAVAILABLE|undefined|null/.test(joined))throw solverError('AI_BAD_RESPONSE',502);
+ // A numbered first question with no matching numbered answers is a partial
+ // multi-question response, not a successful single-problem solve.
+ if(problems.length===1&&/^\s*1\s*[)\-:]/.test(String(problems[0].problem))&&!/^\s*1\s*[)\-:]/.test(String(problems[0].answer))&&!/الخيار|أساس|نهاية|مقارب/.test(String(problems[0].answer))){
+  // Some genuine single exam questions are numbered and answered in prose;
+  // only reject when the text itself signals more numbered items follow.
+  if(/(?:^|\s)2\s*[)\-:]/.test(String(problems[0].problem)))throw solverError('AI_INCOMPLETE',502);
+ }
+ data.problems=problems;
+ return data;
+}
+async function solveWithAiOnce(file,profile){
+ var payload=await compressImageForAi(file,profile);
  var controller=('AbortController' in window)?new AbortController():null;
- var timer=controller?setTimeout(function(){controller.abort()},90000):null;
+ var timer=controller?setTimeout(function(){controller.abort()},120000):null;
  try{
-  var response=await fetch(AI_SOLVER_URL,{
-   method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify(payload),signal:controller?controller.signal:undefined
-  });
+  var response;
+  try{
+   response=await fetch(AI_SOLVER_URL,{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(payload),signal:controller?controller.signal:undefined
+   });
+  }catch(e){throw solverError(e&&e.name==='AbortError'?'AI_TIMEOUT':'AI_UNREACHABLE',0)}
   var data=null;try{data=await response.json()}catch(e){}
-  var problems=data&&Array.isArray(data.problems)?data.problems.filter(function(item){return item&&item.problem&&item.answer}):[];
-  if(!problems.length&&data&&data.problem&&data.answer)problems=splitLegacyMultiProblem(data)||[{problem:data.problem,answer:data.answer,steps:data.steps,resultValue:data.resultValue}];
-  if(!response.ok||!data||data.readable!==true||!problems.length){
-   throw new Error((data&&data.error)||'AI_UNAVAILABLE');
-  }
-  data.problems=problems;
-  return data;
+  return validateAiProblems(data,response.ok,response.status);
  }finally{if(timer)clearTimeout(timer)}
 }
+async function solveWithAi(file){
+ // Rate/quota failures need real backoff; an immediate retry makes them worse.
+ var profiles=[{width:1150,quality:.86},{width:1024,quality:.84},{width:920,quality:.82},{width:1024,quality:.86},{width:1150,quality:.88}];
+ var lastError=null;
+ for(var attempt=0;attempt<profiles.length;attempt++){
+  try{return await solveWithAiOnce(file,profiles[attempt])}
+  catch(e){
+   lastError=e;
+   if(!e.retryable||attempt===profiles.length-1)throw e;
+   var quota=e.status===429||e.code==='AI_QUOTA'||e.code==='RATE_LIMITED'||e.code==='DAILY_LIMIT';
+   var waits=quota?[12000,25000,45000,70000]:[3500,9000,18000,32000];
+   await solverDelay(waits[attempt]+Math.round(Math.random()*1500));
+  }
+ }
+ throw lastError||solverError('AI_UNAVAILABLE',502);
+}
+async function photoFingerprint(file){
+ try{
+  if(window.crypto&&crypto.subtle&&file.arrayBuffer){
+   var digest=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+   return Array.from(new Uint8Array(digest)).map(function(b){return b.toString(16).padStart(2,'0')}).join('');
+  }
+ }catch(e){}
+ return [file.name||'',file.size||0,file.lastModified||0].join(':');
+}
+function readCachedPhotoSolution(key){
+ try{
+  var raw=localStorage.getItem('sultancalc-photo-cache-v2');if(!raw)return null;
+  var entries=JSON.parse(raw),hit=entries&&entries[key];
+  if(!hit||!Array.isArray(hit.problems)||!hit.problems.length)return null;
+  return validateAiProblems({readable:true,problems:hit.problems},true,200);
+ }catch(e){return null}
+}
+function saveCachedPhotoSolution(key,ai){
+ try{
+  var raw=localStorage.getItem('sultancalc-photo-cache-v2'),entries=raw?JSON.parse(raw):{};
+  entries[key]={savedAt:Date.now(),problems:ai.problems};
+  Object.keys(entries).sort(function(a,b){return (entries[b].savedAt||0)-(entries[a].savedAt||0)}).slice(3).forEach(function(k){delete entries[k]});
+  localStorage.setItem('sultancalc-photo-cache-v2',JSON.stringify(entries));
+ }catch(e){}
+}
+function isCleanOcrCandidate(text){
+ var candidate=bestOcrCandidate(text);
+ if(!candidate||candidate.length<3||candidate.length>90)return '';
+ // Never present OCR gibberish from a worksheet as a problem. Local OCR is
+ // only a fallback for one short, strictly mathematical expression.
+ if(/[A-Za-z]{3,}/.test(candidate.replace(/\b(sin|cos|tan|ln|log|sqrt|cbrt|abs)\b/gi,'')))return '';
+ if(!/^[0-9+\-×÷\/().^%!πexy=<>;| ]+$/i.test(candidate))return '';
+ try{solvePhotoText(candidate);return candidate}catch(e){return ''}
+}
 async function readPhoto(file){
+ photoLastFile=file;photoRetry.classList.remove('show');
  openPhoto();closeSolutionsFullscreen();photoResult.innerHTML='';photoResult.classList.remove('show');photoLastResult='';photoText.value='';
  photoPreview.src=URL.createObjectURL(file);photoPreview.classList.add('show');
  var started=Date.now();
  function loadingText(){photoStatus.textContent='جارٍ حل المسألة… '+Math.round((Date.now()-started)/1000)+' ثانية. انتظر ولا تغلق النافذة'}
  loadingText();
  var ticker=setInterval(loadingText,1000);
+ function showAi(ai){
+  clearInterval(ticker);photoRetry.classList.remove('show');
+  photoText.value=ai.problems.map(function(item,index){return (index+1)+') '+item.problem}).join('\n');
+  photoLastResult=(ai.problems.find(function(item){return item.resultValue})||{}).resultValue||'';
+  renderPhotoProblems(ai.problems);
+  photoStatus.textContent=ai.problems.length>1?'تم حل '+ai.problems.length+' مسائل. راجع كل مسألة قبل اعتماد نتيجتها.':'تم الحل. راجع المسألة قبل اعتماد النتيجة.';
+ }
  try{
+  photoCacheKey=await photoFingerprint(file);
+  var cached=readCachedPhotoSolution(photoCacheKey);
+  if(cached){showAi(cached);return}
   try{
-   var ai;
-   try{ai=await solveWithAi(file)}catch(firstAiError){loadingText();ai=await solveWithAi(file)}
-   clearInterval(ticker);
-   photoText.value=ai.problems.map(function(item,index){return (index+1)+') '+item.problem}).join('\n');
-   photoLastResult=(ai.problems.find(function(item){return item.resultValue})||{}).resultValue||'';
-   renderPhotoProblems(ai.problems);
-   photoStatus.textContent=ai.problems.length>1?'تم حل '+ai.problems.length+' مسائل. راجع كل مسألة قبل اعتماد نتيجتها.':'تم الحل. راجع المسألة قبل اعتماد النتيجة.';
+   var ai=await solveWithAi(file);
+   saveCachedPhotoSolution(photoCacheKey,ai);
+   showAi(ai);
    return;
   }catch(aiError){loadingText()}
-  var T=await loadTesseract(),prepared=await prepareOcrImages(file);
-  if(prepared.longDivision){
-   loadingText();
-   var worker=await T.createWorker('eng');
-   try{
-    var divisor=await ocrDigits(worker,prepared.longDivision.divisor);
-    var dividend=await ocrDigits(worker,prepared.longDivision.dividend);
-   }finally{await worker.terminate()}
-   if(divisor&&dividend&&+divisor.text!==0){
-    clearInterval(ticker);
-    photoText.value=dividend.text+'÷'+divisor.text;
+  // Local fallback is deliberately narrow: verified long division, or one
+  // clean short expression. A full worksheet never falls through to OCR text.
+  try{
+   var T=await loadTesseract(),prepared=await prepareOcrImages(file);
+   if(prepared.longDivision){
+    loadingText();
+    var worker=await T.createWorker('eng');
+    try{
+     var divisor=await ocrDigits(worker,prepared.longDivision.divisor);
+     var dividend=await ocrDigits(worker,prepared.longDivision.dividend);
+    }finally{await worker.terminate()}
+    if(divisor&&dividend&&+divisor.text!==0){
+     clearInterval(ticker);photoRetry.classList.remove('show');
+     photoText.value=dividend.text+'÷'+divisor.text;
+     showPhotoSolution();
+     return;
+    }
+   }
+   var out=await T.recognize(prepared.full,'ara+eng',{logger:function(m){if(m.status==='recognizing text')loadingText()}});
+   var candidate=isCleanOcrCandidate(out&&out.data?out.data.text:'');
+   if(candidate){
+    clearInterval(ticker);photoRetry.classList.remove('show');
+    photoText.value=candidate;
     showPhotoSolution();
     return;
    }
-  }
-  var out=await T.recognize(prepared.full,'ara+eng',{logger:function(m){if(m.status==='recognizing text')loadingText()}});
+  }catch(localError){}
   clearInterval(ticker);
-  var ocrText=out&&out.data?out.data.text:'';
-  var lines=ocrProblemLines(ocrText);
-  if(lines.length>1){
-   photoText.value=lines.map(function(line,index){return (index+1)+') '+line}).join('\n');
-   showPhotoSolution();
-   return;
-  }
-  photoText.value=bestOcrCandidate(ocrText);
-  if(!photoText.value||!normalizeMath(photoText.value)){
-   photoText.value='';
-   throw new Error('تعذّر حل الصورة هذه المرة. اضغط «صورة أخرى» وأعد المحاولة، أو اكتب المسألة في المربع.');
-  }
-  showPhotoSolution();
- }catch(e){clearInterval(ticker);photoStatus.textContent=e.message||'تعذر قراءة الصورة. حاول مرة أخرى أو اكتب المسألة في المربع.'}
+  photoText.value='';photoResult.innerHTML='';photoResult.classList.remove('show');closeSolutionsFullscreen();
+  photoRetry.classList.add('show');
+  photoStatus.textContent='تعذر إكمال الحل مؤقتًا بعد عدة محاولات. اضغط «إعادة المحاولة» بعد قليل، ولن نعرض قراءة غير مؤكدة.';
+ }catch(e){
+  clearInterval(ticker);photoRetry.classList.add('show');
+  photoStatus.textContent='تعذر إكمال الحل مؤقتًا. اضغط «إعادة المحاولة» بعد قليل.';
+ }
 }
 photoBtn.addEventListener('click',function(){photoInput.click()});
 document.getElementById('albumMathBtn').addEventListener('click',function(){albumInput.click()});
@@ -1362,6 +1451,7 @@ sourceModal.addEventListener('click',function(e){if(e.target===sourceModal)close
 albumInput.addEventListener('change',function(){if(albumInput.files&&albumInput.files[0])readPhoto(albumInput.files[0]);albumInput.value=''});
 photoInput.addEventListener('change',function(){if(photoInput.files&&photoInput.files[0])readPhoto(photoInput.files[0]);photoInput.value=''});
 document.getElementById('photoSolve').addEventListener('click',showPhotoSolution);
+photoRetry.addEventListener('click',function(){if(photoLastFile)readPhoto(photoLastFile)});
 document.getElementById('photoAgain').addEventListener('click',function(){closePhoto();openSource()});
 document.getElementById('photoClose').addEventListener('click',closePhoto);
 document.getElementById('photoSolutionsClose').addEventListener('click',function(e){e.stopPropagation();closeSolutionsFullscreen()});

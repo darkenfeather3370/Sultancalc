@@ -1624,7 +1624,7 @@ export default {
         service: 'sultancalc-solver',
         aiConfigured: Boolean(env.GEMINI_API_KEY),
         model: env.GEMINI_MODEL || 'gemini-3.5-flash',
-        solverVersion: 'multi-2',
+        solverVersion: 'multi-3-reliable',
       });
     }
     if (url.pathname !== '/solve' || request.method !== 'POST') {
@@ -1654,64 +1654,83 @@ export default {
     }
 
     const model = env.GEMINI_MODEL || 'gemini-3.5-flash';
-    let upstream;
-    try {
-      upstream = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
-          body: JSON.stringify({
-            contents: [{
-              parts: [
-                { inlineData: { mimeType, data: imageBase64 } },
-                { text: PROMPT },
-              ],
-            }],
-            generationConfig: {
-              temperature: 0.1,
-              maxOutputTokens: 8192,
-              thinkingConfig: { thinkingBudget: 0 },
-              responseMimeType: 'application/json',
-              responseSchema: {
+    const requestBody = JSON.stringify({
+      contents: [{
+        parts: [
+          { inlineData: { mimeType, data: imageBase64 } },
+          { text: PROMPT },
+        ],
+      }],
+      generationConfig: {
+        temperature: 0.1,
+        maxOutputTokens: 8192,
+        thinkingConfig: { thinkingBudget: 0 },
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: 'OBJECT',
+          properties: {
+            readable: { type: 'BOOLEAN' },
+            problems: {
+              type: 'ARRAY',
+              items: {
                 type: 'OBJECT',
                 properties: {
-                  readable: { type: 'BOOLEAN' },
-                  problems: {
-                    type: 'ARRAY',
-                    items: {
-                      type: 'OBJECT',
-                      properties: {
-                        problem: { type: 'STRING' },
-                        answer: { type: 'STRING' },
-                        steps: { type: 'ARRAY', items: { type: 'STRING' } },
-                        resultValue: { type: 'STRING' },
-                      },
-                      required: ['problem', 'answer', 'steps', 'resultValue'],
-                    },
-                  },
+                  problem: { type: 'STRING' },
+                  answer: { type: 'STRING' },
+                  steps: { type: 'ARRAY', items: { type: 'STRING' } },
+                  resultValue: { type: 'STRING' },
                 },
-                required: ['readable', 'problems'],
+                required: ['problem', 'answer', 'steps', 'resultValue'],
               },
             },
-          }),
+          },
+          required: ['readable', 'problems'],
         },
-      );
-    } catch {
-      return json(request, { error: 'AI_UNREACHABLE', readable: false }, 502);
+      },
+    });
+    let result = null;
+    let lastStatus = 502;
+    let lastError = 'AI_ERROR';
+    // Transient quota/model failures are retried with backoff inside the
+    // Worker, so one tap does not immediately fall back to local OCR.
+    for (let attempt = 0; attempt < 4 && !result; attempt++) {
+      if (attempt) {
+        const waits = [2500, 7000, 15000];
+        await new Promise(resolve => setTimeout(resolve, waits[attempt - 1] + Math.random() * 1000));
+      }
+      let upstream;
+      try {
+        upstream = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
+            body: requestBody,
+          },
+        );
+      } catch {
+        lastStatus = 502; lastError = 'AI_UNREACHABLE'; continue;
+      }
+      if (!upstream.ok) {
+        lastStatus = upstream.status === 429 ? 429 : 502;
+        lastError = upstream.status === 429 ? 'AI_QUOTA' : 'AI_ERROR';
+        if (![429, 500, 502, 503, 504].includes(upstream.status)) break;
+        continue;
+      }
+      let data;
+      try { data = await upstream.json(); }
+      catch { lastStatus = 502; lastError = 'AI_BAD_RESPONSE'; continue; }
+      const candidate = data?.candidates?.[0];
+      const text = candidate?.content?.parts?.map(part => part.text || '').join('') || '';
+      if (!text || candidate?.finishReason === 'MAX_TOKENS') {
+        lastStatus = 502; lastError = 'AI_BAD_RESPONSE'; continue;
+      }
+      try { result = JSON.parse(text); }
+      catch { lastStatus = 502; lastError = 'AI_BAD_RESPONSE'; }
     }
-    if (!upstream.ok) {
-      // Quota exhausted / model unavailable etc. Never leak upstream body or key.
-      const status = upstream.status === 429 ? 429 : 502;
-      return json(request, { error: upstream.status === 429 ? 'AI_QUOTA' : 'AI_ERROR', readable: false }, status);
+    if (!result) {
+      return json(request, { error: lastError, readable: false }, lastStatus);
     }
-    let data;
-    try { data = await upstream.json(); }
-    catch { return json(request, { error: 'AI_BAD_RESPONSE', readable: false }, 502); }
-    const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
-    let result;
-    try { result = JSON.parse(text); }
-    catch { return json(request, { error: 'AI_BAD_RESPONSE', readable: false }, 502); }
     // Normalize the multi-problem schema, while tolerating the older
     // single-problem shape if the model ever returns it.
     let rawProblems = Array.isArray(result.problems) ? result.problems : [];
@@ -1719,8 +1738,8 @@ export default {
       rawProblems = [{ problem: result.problem, answer: result.answer, steps: result.steps, resultValue: result.resultValue }];
     }
     const problems = rawProblems.slice(0, 50).map(item => ({
-      problem: typeof item?.problem === 'string' ? item.problem.slice(0, 2000) : '',
-      answer: typeof item?.answer === 'string' ? item.answer.slice(0, 2000) : '',
+      problem: typeof item?.problem === 'string' ? item.problem.trim().slice(0, 2000) : '',
+      answer: typeof item?.answer === 'string' ? item.answer.trim().slice(0, 2000) : '',
       steps: Array.isArray(item?.steps) ? item.steps.slice(0, 30).map(step => String(step).slice(0, 1000)) : [],
       resultValue: typeof item?.resultValue === 'string' ? item.resultValue.slice(0, 100) : '',
     })).filter(item => item.problem && item.answer);
