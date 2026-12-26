@@ -415,7 +415,7 @@ var modeBadge=document.getElementById('modeBadge'),angleBtn=document.getElementB
 var expression='',justEvaluated=false,angleMode='DEG',inverse=false,hyperbolic=false,ans=0,history=[];
 var shiftActive=false,numberFormat='NORM',cursorPos=0,displayFraction=false,lastResultText='';
 var memoryVars={A:0,B:0,C:0,D:0,E:0,F:0,X:0,Y:0,M:0};
-try{var savedCalc=JSON.parse(localStorage.getItem('sultancalc-state')||'null');if(savedCalc){if(savedCalc.vars)memoryVars=Object.assign(memoryVars,savedCalc.vars);if(savedCalc.angleMode)angleMode=savedCalc.angleMode;if(savedCalc.numberFormat)numberFormat=savedCalc.numberFormat;if(typeof savedCalc.ans==='number')ans=savedCalc.ans}}catch(e){}
+try{var savedCalc=JSON.parse(localStorage.getItem('sultancalc-state')||'null');if(savedCalc){if(savedCalc.vars)memoryVars=Object.assign(memoryVars,savedCalc.vars);angleMode='DEG';if(savedCalc.numberFormat)numberFormat=savedCalc.numberFormat;if(typeof savedCalc.ans==='number')ans=savedCalc.ans}}catch(e){}
 function saveCalcState(){try{localStorage.setItem('sultancalc-state',JSON.stringify({vars:memoryVars,angleMode:angleMode,numberFormat:numberFormat,ans:ans}))}catch(e){}}
 var errorTimer=null;
 function showError(msg){errorEl.textContent=msg;errorEl.classList.add('show');clearTimeout(errorTimer);errorTimer=setTimeout(function(){errorEl.classList.remove('show')},2800)}
@@ -442,7 +442,7 @@ function insert(text){
  if(text==='.'&&/(^|[^\d])\d*\.\d*$/.test(expression.slice(0,cursorPos)))return;
  expression=expression.slice(0,cursorPos)+text+expression.slice(cursorPos);cursorPos+=text.length;render();
 }
-function clearAll(){expression='';cursorPos=0;displayFraction=false;ans=0;justEvaluated=false;inverse=false;hyperbolic=false;shiftActive=false;saveCalcState();clearTimeout(errorTimer);errorEl.textContent='';errorEl.classList.remove('show');updateTrigLabels()}
+function clearAll(){expression='';cursorPos=0;displayFraction=false;ans=0;justEvaluated=false;inverse=false;hyperbolic=false;shiftActive=false;angleMode='DEG';saveCalcState();clearTimeout(errorTimer);errorEl.textContent='';errorEl.classList.remove('show');updateTrigLabels()}
 function backspace(){
  errorEl.classList.remove('show');
  if(justEvaluated){expression=format(ans);justEvaluated=false;cursorPos=expression.length}
