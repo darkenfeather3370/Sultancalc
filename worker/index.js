@@ -112,6 +112,8 @@ export default {
             }],
             generationConfig: {
               temperature: 0.1,
+              maxOutputTokens: 2048,
+              thinkingConfig: { thinkingBudget: 0 },
               responseMimeType: 'application/json',
               responseSchema: {
                 type: 'OBJECT',

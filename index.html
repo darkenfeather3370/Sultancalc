@@ -818,7 +818,7 @@ function compressImageForAi(file){
   var img=new Image(),url=URL.createObjectURL(file);
   img.onload=function(){
    try{
-    var scale=Math.min(1,1600/Math.max(img.width,img.height));
+    var scale=Math.min(1,1024/Math.max(img.width,img.height));
     var c=document.createElement('canvas');
     c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));
     var ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);
@@ -829,7 +829,7 @@ function compressImageForAi(file){
      reader.onload=function(){resolve({mimeType:'image/jpeg',imageBase64:String(reader.result).split(',')[1]})};
      reader.onerror=function(){reject(new Error('تعذر تجهيز الصورة'))};
      reader.readAsDataURL(blob);
-    },'image/jpeg',0.85);
+    },'image/jpeg',0.8);
    }catch(e){reject(e)}
   };
   img.onerror=function(){URL.revokeObjectURL(url);reject(new Error('تعذر فتح الصورة'))};
@@ -839,7 +839,7 @@ function compressImageForAi(file){
 async function solveWithAi(file){
  var payload=await compressImageForAi(file);
  var controller=('AbortController' in window)?new AbortController():null;
- var timer=controller?setTimeout(function(){controller.abort()},30000):null;
+ var timer=controller?setTimeout(function(){controller.abort()},90000):null;
  try{
   var response=await fetch(AI_SOLVER_URL,{
    method:'POST',headers:{'Content-Type':'application/json'},
@@ -856,9 +856,16 @@ async function readPhoto(file){
  openPhoto();photoResult.classList.remove('show');photoLastResult='';photoText.value='';photoStatus.textContent='جارٍ قراءة الصورة… قد تستغرق أول مرة قليلًا.';
  photoPreview.src=URL.createObjectURL(file);photoPreview.classList.add('show');
  try{
+  var aiFailure='';
   try{
-   photoStatus.textContent='جارٍ تحليل الصورة بالذكاء الاصطناعي…';
-   var ai=await solveWithAi(file);
+   var ai=null,aiStarted=Date.now();
+   var aiTicker=setInterval(function(){photoStatus.textContent='جارٍ تحليل الصورة بالذكاء الاصطناعي… '+Math.round((Date.now()-aiStarted)/1000)+' ثانية. انتظر قليلًا ولا تغلق النافذة.'},1000);
+   photoStatus.textContent='جارٍ تحليل الصورة بالذكاء الاصطناعي… انتظر قليلًا ولا تغلق النافذة.';
+   try{ai=await solveWithAi(file)}catch(firstAiError){
+    aiFailure=String((firstAiError&&firstAiError.message)||firstAiError||'');
+    photoStatus.textContent='تأخرت خدمة الذكاء الاصطناعي، أعيد المحاولة مرة واحدة…';
+    ai=await solveWithAi(file);
+   }finally{clearInterval(aiTicker)}
    photoText.value=ai.problem;
    photoLastResult=ai.resultValue||'';
    photoAnswer.textContent=ai.answer;
@@ -867,7 +874,8 @@ async function readPhoto(file){
    photoStatus.textContent='تم الحل بالذكاء الاصطناعي. راجع المسألة قبل اعتماد النتيجة.';
    return;
   }catch(aiError){
-   photoStatus.textContent='خدمة الذكاء الاصطناعي غير متاحة الآن، أستخدم الحلال المحلي…';
+   aiFailure=String((aiError&&aiError.message)||aiError||aiFailure||'');
+   photoStatus.textContent='تعذّر الحل بالذكاء الاصطناعي الآن، أجرّب الحلال المحلي…';
   }
   var T=await loadTesseract(),prepared=await prepareOcrImages(file);
   if(prepared.longDivision){
@@ -885,7 +893,10 @@ async function readPhoto(file){
   }
   var out=await T.recognize(prepared.full,'ara+eng',{logger:function(m){if(m.status==='recognizing text')photoStatus.textContent='جارٍ قراءة الصورة… '+Math.round((m.progress||0)*100)+'%'}});
   photoText.value=bestOcrCandidate(out&&out.data?out.data.text:'');
-  if(!photoText.value)throw new Error('لم أستطع قراءة المسألة. قرّب الكاميرا واجعل الإضاءة واضحة، أو اكتبها في المربع.');
+  if(!photoText.value||!normalizeMath(photoText.value)){
+   photoText.value='';
+   throw new Error('تعذّر حل الصورة هذه المرة: خدمة الذكاء الاصطناعي لم ترد بنجاح'+(aiFailure?' ('+aiFailure+')':'')+' والحلال المحلي لم يتعرف عليها. اضغط «صورة أخرى» وأعد المحاولة، أو اكتب المسألة في المربع.');
+  }
   showPhotoSolution();
  }catch(e){photoStatus.textContent=e.message||'تعذر قراءة الصورة. حاول مرة أخرى أو اكتب المسألة في المربع.'}
 }
