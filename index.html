@@ -358,6 +358,33 @@ button.calc[data-sub]::before{font-size:clamp(7px,1.15dvh,8.5px);top:2px}
  .history-toggle::before{opacity:.95;transform:scale(1)}
  .history-toggle::after{display:none}
 }
+/* Hidden six-seven sway */
+main{transform-origin:50% 55%}
+main.six-seven{animation:sixSevenSway 4s ease-in-out}
+@keyframes sixSevenSway{
+ 0%,100%{transform:translateX(0) rotate(0deg)}
+ 6%{transform:translateX(-14px) rotate(-2.4deg)}
+ 14%{transform:translateX(14px) rotate(2.4deg)}
+ 22%{transform:translateX(-16px) rotate(-2.8deg)}
+ 30%{transform:translateX(16px) rotate(2.8deg)}
+ 38%{transform:translateX(-14px) rotate(-2.4deg)}
+ 46%{transform:translateX(14px) rotate(2.4deg)}
+ 54%{transform:translateX(-12px) rotate(-2deg)}
+ 62%{transform:translateX(12px) rotate(2deg)}
+ 70%{transform:translateX(-9px) rotate(-1.5deg)}
+ 78%{transform:translateX(9px) rotate(1.5deg)}
+ 86%{transform:translateX(-5px) rotate(-.8deg)}
+ 93%{transform:translateX(5px) rotate(.8deg)}
+}
+@media (prefers-reduced-motion:reduce){
+ main.six-seven{animation:sixSevenSwayGentle 4s ease-in-out}
+ @keyframes sixSevenSwayGentle{
+  0%,100%{transform:translateX(0) rotate(0deg)}
+  25%{transform:translateX(-4px) rotate(-.6deg)}
+  50%{transform:translateX(4px) rotate(.6deg)}
+  75%{transform:translateX(-3px) rotate(-.4deg)}
+ }
+}
 </style>
 </head>
 <body>
@@ -520,6 +547,10 @@ function insert(text){
  }
  if(text==='.'&&/(^|[^\d])\d*\.\d*$/.test(expression.slice(0,cursorPos)))return;
  expression=expression.slice(0,cursorPos)+text+expression.slice(cursorPos);cursorPos+=text.length;render();
+ if(trackSixSeven(text)){
+  if(expression.slice(cursorPos-4,cursorPos)==='÷67÷'){expression=expression.slice(0,cursorPos-4)+expression.slice(cursorPos);cursorPos-=4;render()}
+  triggerSixSeven();
+ }
 }
 function clearAll(){expression='';cursorPos=0;displayFraction=false;ans=0;justEvaluated=false;inverse=false;hyperbolic=false;shiftActive=false;angleMode='DEG';saveCalcState();clearTimeout(errorTimer);errorEl.textContent='';errorEl.classList.remove('show');updateTrigLabels()}
 function backspace(){
@@ -541,6 +572,20 @@ function updateTrigLabels(){
  document.querySelectorAll('.trig').forEach(function(btn){var b=btn.dataset.fn;btn.innerHTML=b+(hyperbolic?'h':'')+(inverse?'<sup>−1</sup>':'')});
  angleBtn.textContent=angleMode;angleBtn.classList.add('active-mode');
  invBtn.classList.toggle('active-mode',inverse);hypBtn.classList.toggle('active-mode',hyperbolic);render();
+}
+var sixSevenTimer=null,sixSevenSeq=[];
+function triggerSixSeven(){
+ var main=document.querySelector('main');if(!main)return;
+ main.classList.remove('six-seven');void main.offsetWidth;main.classList.add('six-seven');
+ if(navigator.vibrate)navigator.vibrate([80,60,80,60,80]);
+ clearTimeout(sixSevenTimer);sixSevenTimer=setTimeout(function(){main.classList.remove('six-seven')},4000);
+}
+function trackSixSeven(key){
+ var code=['÷','6','7','÷'];
+ sixSevenSeq.push(key);if(sixSevenSeq.length>4)sixSevenSeq.shift();
+ while(sixSevenSeq.length&&code.slice(0,sixSevenSeq.length).join('')!==sixSevenSeq.join(''))sixSevenSeq.shift();
+ if(sixSevenSeq.join('')===code.join('')){sixSevenSeq=[];return true}
+ return false;
 }
 function equals(){
  if(!expression)return;
@@ -855,6 +900,7 @@ function handleShift(action){
 }
 function handle(btn){
  var action=btn.dataset.action;
+ if(btn.dataset.insert===undefined)sixSevenSeq=[];
  if(action==='shift'){setShift(!shiftActive);if(shiftActive)showNotice('SHIFT مفعّل: اضغط أي زر لتنفيذ وظيفته الصفراء، أو اضغط SHIFT مرة ثانية للإلغاء');return}
  if(shiftActive&&btn.dataset.shift){handleShift(btn.dataset.shift);return}
  if(shiftActive)setShift(false);
