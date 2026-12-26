@@ -1624,7 +1624,7 @@ export default {
         service: 'sultancalc-solver',
         aiConfigured: Boolean(env.GEMINI_API_KEY),
         model: env.GEMINI_MODEL || 'gemini-3.5-flash',
-        solverVersion: 'multi-3-reliable',
+        solverVersion: 'multi-4-reliable-fallback',
       });
     }
     if (url.pathname !== '/solve' || request.method !== 'POST') {
@@ -1653,7 +1653,7 @@ export default {
       return json(request, { error: 'BAD_IMAGE', readable: false }, 400);
     }
 
-    const model = env.GEMINI_MODEL || 'gemini-3.5-flash';
+    const models = [env.GEMINI_MODEL || 'gemini-3.5-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'].filter((m,i,a)=>a.indexOf(m)===i);
     const requestBody = JSON.stringify({
       contents: [{
         parts: [
@@ -1693,15 +1693,15 @@ export default {
     let lastError = 'AI_ERROR';
     // Transient quota/model failures are retried with backoff inside the
     // Worker, so one tap does not immediately fall back to local OCR.
-    for (let attempt = 0; attempt < 4 && !result; attempt++) {
+    for (let attempt = 0; attempt < 6 && !result; attempt++) {
       if (attempt) {
-        const waits = [2500, 7000, 15000];
+        const waits = [2500, 7000, 15000, 30000, 45000];
         await new Promise(resolve => setTimeout(resolve, waits[attempt - 1] + Math.random() * 1000));
       }
       let upstream;
       try {
         upstream = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(models[Math.min(attempt, models.length - 1)])}:generateContent`,
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },

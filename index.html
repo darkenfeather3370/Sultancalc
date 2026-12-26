@@ -1244,7 +1244,7 @@ function compressImageForAi(file,profile){
     // smaller payloads are faster and far less likely to hit service limits.
     var targetWidth=profile.width||1400;
     var scale=Math.min(targetWidth/Math.max(img.width,1),2200/Math.max(img.height,1));
-    if(img.width<1100)scale=Math.min(scale,Math.max(1,1250/Math.max(img.width,1)));
+    if(img.width<1100)scale=Math.min(scale,Math.max(1,targetWidth/Math.max(img.width,1)));
     scale=Math.max(.25,Math.min(scale,3));
     var iw=Math.max(1,Math.round(img.width*scale)),ih=Math.max(1,Math.round(img.height*scale));
     var banner=Math.max(150,Math.round(iw*0.24));
