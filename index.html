@@ -1175,6 +1175,21 @@ function compressImageForAi(file){
   img.src=url;
  });
 }
+function splitNumberedText(text){
+ var parts=String(text||'').split(/(?:^|\s)(?:\d{1,2})\s*[\)\-:]\s*/).map(function(p){return p.trim()}).filter(Boolean);
+ return parts.length>1?parts:null;
+}
+function splitLegacyMultiProblem(data){
+ // Older solver versions return every problem in one numbered blob;
+ // split it into the same numbered cards as the multi-problem format.
+ var probs=splitNumberedText(data.problem),ans=splitNumberedText(data.answer);
+ if(!probs||!ans||probs.length!==ans.length||probs.length<2)return null;
+ var steps=Array.isArray(data.steps)?data.steps:[];
+ return probs.map(function(p,i){
+  var st=steps.filter(function(line){return new RegExp('^\\s*(?:المسألة\\s+)?(?:'+(i+1)+'\\s*[\)\\-:]|'+['الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة','السابعة','الثامنة','التاسعة','العاشرة'][i]+')').test(String(line))});
+  return {problem:p.replace(/[،,]\s*$/,''),answer:ans[i].replace(/[،,]\s*$/,''),steps:st.length?st:[],resultValue:''};
+ });
+}
 async function solveWithAi(file){
  var payload=await compressImageForAi(file);
  var controller=('AbortController' in window)?new AbortController():null;
@@ -1186,7 +1201,7 @@ async function solveWithAi(file){
   });
   var data=null;try{data=await response.json()}catch(e){}
   var problems=data&&Array.isArray(data.problems)?data.problems.filter(function(item){return item&&item.problem&&item.answer}):[];
-  if(!problems.length&&data&&data.problem&&data.answer)problems=[{problem:data.problem,answer:data.answer,steps:data.steps,resultValue:data.resultValue}];
+  if(!problems.length&&data&&data.problem&&data.answer)problems=splitLegacyMultiProblem(data)||[{problem:data.problem,answer:data.answer,steps:data.steps,resultValue:data.resultValue}];
   if(!response.ok||!data||data.readable!==true||!problems.length){
    throw new Error((data&&data.error)||'AI_UNAVAILABLE');
   }
