@@ -1601,11 +1601,12 @@ function checkDailyCap(env) {
   return true;
 }
 
-const PROMPT = `أنت خبير رياضيات ومعلم. انظر إلى الصورة وتعرّف على المسألة الرياضية كما هي مكتوبة، مطبوعة أو بخط اليد، بالعربية أو الإنجليزية، وبكل أشكالها: قسمة مطولة بقوس (المقسوم عليه خارج القوس والمقسوم داخله، مثل 7 خارج القوس و2128 داخله تعني 2128÷7)، كسور، جذور، معادلات، متباينات، أنظمة، مثلثات، لوغاريتمات، تفاضل وتكامل، هندسة، ومسائل كلامية.
-أعد كتابة المسألة بصيغة قياسية واضحة في حقل problem، ثم حلها بدقة مع خطوات عربية مرتبة في steps، والنتيجة النهائية في answer.
-resultValue: القيمة العددية الواحدة كنص إذا كانت النتيجة عددًا واحدًا، وإلا سلسلة فارغة.
-إذا لم تكن الصورة مسألة رياضية أو كانت غير مقروءة، اجعل readable=false ولا تخمّن.
-تحقق من حسابك قبل الإجابة، ولا تضف أي نص خارج JSON.`;
+const PROMPT = `أنت خبير رياضيات ومعلم. انظر إلى الصورة كاملة وتعرّف على كل مسألة رياضية مستقلة فيها، سواء كانت مسألة واحدة أو عدة مسائل في صفحة A4 أو جزء كبير من صفحة، مطبوعة أو بخط اليد، بالعربية أو الإنجليزية، وبكل أشكالها: قسمة مطولة بقوس (المقسوم عليه خارج القوس والمقسوم داخله، مثل 7 خارج القوس و2128 داخله تعني 2128÷7)، كسور، جذور، معادلات، متباينات، أنظمة، مثلثات، لوغاريتمات، تفاضل وتكامل، هندسة، ومسائل كلامية.
+رتّب المسائل بنفس ترتيب ظهورها في الصورة من الأعلى إلى الأسفل، ومن اليمين إلى اليسار عند تساوي الصف، ولا تدمج مسائل مستقلة ولا تكرر المسألة نفسها. نظام المعادلات أو المسألة متعددة الأجزاء المرتبطة ببعضها تُعد مسألة واحدة. تجاهل أرقام الصفحات والعناوين والزخارف وأي نص لا يطلب حلًا رياضيًا.
+لكل مسألة أضف عنصرًا مستقلًا في problems: أعد كتابة المسألة بصيغة قياسية واضحة في problem، ثم حلها بدقة مع خطوات عربية مرتبة في steps، والنتيجة النهائية في answer.
+resultValue لكل مسألة: القيمة العددية الواحدة كنص إذا كانت نتيجتها عددًا واحدًا، وإلا سلسلة فارغة.
+إذا لم تكن الصورة مسألة رياضية أو كانت غير مقروءة، اجعل readable=false وproblems قائمة فارغة ولا تخمّن.
+تحقق من حساب كل مسألة قبل الإجابة، ولا تضف أي نص خارج JSON.`;
 
 export default {
   async fetch(request, env) {
@@ -1668,19 +1669,28 @@ export default {
             }],
             generationConfig: {
               temperature: 0.1,
-              maxOutputTokens: 2048,
+              maxOutputTokens: 8192,
               thinkingConfig: { thinkingBudget: 0 },
               responseMimeType: 'application/json',
               responseSchema: {
                 type: 'OBJECT',
                 properties: {
                   readable: { type: 'BOOLEAN' },
-                  problem: { type: 'STRING' },
-                  answer: { type: 'STRING' },
-                  steps: { type: 'ARRAY', items: { type: 'STRING' } },
-                  resultValue: { type: 'STRING' },
+                  problems: {
+                    type: 'ARRAY',
+                    items: {
+                      type: 'OBJECT',
+                      properties: {
+                        problem: { type: 'STRING' },
+                        answer: { type: 'STRING' },
+                        steps: { type: 'ARRAY', items: { type: 'STRING' } },
+                        resultValue: { type: 'STRING' },
+                      },
+                      required: ['problem', 'answer', 'steps', 'resultValue'],
+                    },
+                  },
                 },
-                required: ['readable', 'problem', 'answer', 'steps', 'resultValue'],
+                required: ['readable', 'problems'],
               },
             },
           }),
@@ -1701,17 +1711,30 @@ export default {
     let result;
     try { result = JSON.parse(text); }
     catch { return json(request, { error: 'AI_BAD_RESPONSE', readable: false }, 502); }
-    if (typeof result.readable !== 'boolean' ||
-        typeof result.problem !== 'string' || typeof result.answer !== 'string' ||
-        !Array.isArray(result.steps)) {
+    // Normalize the multi-problem schema, while tolerating the older
+    // single-problem shape if the model ever returns it.
+    let rawProblems = Array.isArray(result.problems) ? result.problems : [];
+    if (!rawProblems.length && typeof result.problem === 'string' && typeof result.answer === 'string') {
+      rawProblems = [{ problem: result.problem, answer: result.answer, steps: result.steps, resultValue: result.resultValue }];
+    }
+    const problems = rawProblems.slice(0, 50).map(item => ({
+      problem: typeof item?.problem === 'string' ? item.problem.slice(0, 2000) : '',
+      answer: typeof item?.answer === 'string' ? item.answer.slice(0, 2000) : '',
+      steps: Array.isArray(item?.steps) ? item.steps.slice(0, 30).map(step => String(step).slice(0, 1000)) : [],
+      resultValue: typeof item?.resultValue === 'string' ? item.resultValue.slice(0, 100) : '',
+    })).filter(item => item.problem && item.answer);
+    if (typeof result.readable !== 'boolean' || (result.readable && !problems.length)) {
       return json(request, { error: 'AI_BAD_RESPONSE', readable: false }, 502);
     }
+    const first = problems[0] || { problem: '', answer: '', steps: [], resultValue: '' };
     return json(request, {
       readable: result.readable,
-      problem: result.problem.slice(0, 2000),
-      answer: result.answer.slice(0, 2000),
-      steps: result.steps.slice(0, 30).map(s => String(s).slice(0, 1000)),
-      resultValue: typeof result.resultValue === 'string' ? result.resultValue.slice(0, 100) : '',
+      problems,
+      // Backward-compatible top-level fields for older calculator versions.
+      problem: first.problem,
+      answer: first.answer,
+      steps: first.steps,
+      resultValue: first.resultValue,
     });
   },
 };
