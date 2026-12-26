@@ -119,7 +119,7 @@ sup{font-size:.62em;line-height:0}
 <div id="photoModal" class="photo-modal" role="dialog" aria-modal="true" aria-labelledby="photoTitle">
  <div class="photo-card">
   <h2 id="photoTitle">حل مسألة من صورة</h2>
-  <p class="photo-note">صوّر المسألة بوضوح أو اختر صورة من الألبوم. تُرسل الصورة أولًا إلى خدمة ذكاء اصطناعي بصرية لفهم شكل المسألة وحلها بالخطوات، وإذا تعذرت الخدمة يعمل الحلال المحلي داخل جهازك. لا تصوّر مستندات حساسة. راجع المسألة المقروءة قبل اعتماد النتيجة.</p>
+  <p class="photo-note">صوّر المسألة بوضوح أو اختر صورة من الألبوم لحلها بالخطوات. لا تصوّر مستندات حساسة. راجع المسألة المقروءة قبل اعتماد النتيجة.</p>
   <img id="photoPreview" class="photo-preview" alt="صورة المسألة">
   <div id="photoStatus" class="photo-status"></div>
   <label class="photo-label" for="photoText">المسألة كما قرأها البرنامج — تقدر تعدّلها:</label>
@@ -853,33 +853,32 @@ async function solveWithAi(file){
  }finally{if(timer)clearTimeout(timer)}
 }
 async function readPhoto(file){
- openPhoto();photoResult.classList.remove('show');photoLastResult='';photoText.value='';photoStatus.textContent='جارٍ قراءة الصورة… قد تستغرق أول مرة قليلًا.';
+ openPhoto();photoResult.classList.remove('show');photoLastResult='';photoText.value='';photoStatus.textContent='جارٍ حل المسألة، انتظر ولا تغلق النافذة';
  photoPreview.src=URL.createObjectURL(file);photoPreview.classList.add('show');
  try{
   var aiFailure='';
   try{
-   var ai=null,aiStarted=Date.now();
-   var aiTicker=setInterval(function(){photoStatus.textContent='جارٍ تحليل الصورة بالذكاء الاصطناعي… '+Math.round((Date.now()-aiStarted)/1000)+' ثانية. انتظر قليلًا ولا تغلق النافذة.'},1000);
-   photoStatus.textContent='جارٍ تحليل الصورة بالذكاء الاصطناعي… انتظر قليلًا ولا تغلق النافذة.';
+   var ai=null;
+   photoStatus.textContent='جارٍ حل المسألة، انتظر ولا تغلق النافذة';
    try{ai=await solveWithAi(file)}catch(firstAiError){
     aiFailure=String((firstAiError&&firstAiError.message)||firstAiError||'');
-    photoStatus.textContent='تأخرت خدمة الذكاء الاصطناعي، أعيد المحاولة مرة واحدة…';
+    photoStatus.textContent='جارٍ حل المسألة، انتظر ولا تغلق النافذة';
     ai=await solveWithAi(file);
-   }finally{clearInterval(aiTicker)}
+   }finally{}
    photoText.value=ai.problem;
    photoLastResult=ai.resultValue||'';
    photoAnswer.textContent=ai.answer;
    photoSteps.textContent=Array.isArray(ai.steps)?ai.steps.join('\n'):String(ai.steps||'');
    photoResult.classList.add('show');
-   photoStatus.textContent='تم الحل بالذكاء الاصطناعي. راجع المسألة قبل اعتماد النتيجة.';
+   photoStatus.textContent='تم الحل. راجع المسألة قبل اعتماد النتيجة.';
    return;
   }catch(aiError){
    aiFailure=String((aiError&&aiError.message)||aiError||aiFailure||'');
-   photoStatus.textContent='تعذّر الحل بالذكاء الاصطناعي الآن، أجرّب الحلال المحلي…';
+   photoStatus.textContent='جارٍ حل المسألة، انتظر ولا تغلق النافذة';
   }
   var T=await loadTesseract(),prepared=await prepareOcrImages(file);
   if(prepared.longDivision){
-   photoStatus.textContent='وجدت قسمة مطولة، أقرأ المقسوم والمقسوم عليه…';
+   photoStatus.textContent='جارٍ حل المسألة، انتظر ولا تغلق النافذة';
    var worker=await T.createWorker('eng');
    try{
     var divisor=await ocrDigits(worker,prepared.longDivision.divisor);
@@ -891,11 +890,11 @@ async function readPhoto(file){
     return;
    }
   }
-  var out=await T.recognize(prepared.full,'ara+eng',{logger:function(m){if(m.status==='recognizing text')photoStatus.textContent='جارٍ قراءة الصورة… '+Math.round((m.progress||0)*100)+'%'}});
+  var out=await T.recognize(prepared.full,'ara+eng',{logger:function(m){if(m.status==='recognizing text')photoStatus.textContent='جارٍ حل المسألة، انتظر ولا تغلق النافذة'}});
   photoText.value=bestOcrCandidate(out&&out.data?out.data.text:'');
   if(!photoText.value||!normalizeMath(photoText.value)){
    photoText.value='';
-   throw new Error('تعذّر حل الصورة هذه المرة: خدمة الذكاء الاصطناعي لم ترد بنجاح'+(aiFailure?' ('+aiFailure+')':'')+' والحلال المحلي لم يتعرف عليها. اضغط «صورة أخرى» وأعد المحاولة، أو اكتب المسألة في المربع.');
+   throw new Error('تعذّر حل الصورة هذه المرة. اضغط «صورة أخرى» وأعد المحاولة، أو اكتب المسألة في المربع.');
   }
   showPhotoSolution();
  }catch(e){photoStatus.textContent=e.message||'تعذر قراءة الصورة. حاول مرة أخرى أو اكتب المسألة في المربع.'}
