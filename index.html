@@ -1242,12 +1242,12 @@ function compressImageForAi(file,profile){
    try{
     // Keep A4 text readable without sending an oversized 1400x2300 image:
     // smaller payloads are faster and far less likely to hit service limits.
-    var targetWidth=profile.width||1150;
-    var scale=Math.min(targetWidth/Math.max(img.width,1),1750/Math.max(img.height,1));
-    if(img.width<900)scale=Math.min(scale,Math.max(1,1000/Math.max(img.width,1)));
-    scale=Math.max(.25,Math.min(scale,2.4));
+    var targetWidth=profile.width||1400;
+    var scale=Math.min(targetWidth/Math.max(img.width,1),2200/Math.max(img.height,1));
+    if(img.width<1100)scale=Math.min(scale,Math.max(1,1250/Math.max(img.width,1)));
+    scale=Math.max(.25,Math.min(scale,3));
     var iw=Math.max(1,Math.round(img.width*scale)),ih=Math.max(1,Math.round(img.height*scale));
-    var banner=Math.max(118,Math.round(iw*0.19));
+    var banner=Math.max(150,Math.round(iw*0.24));
     var c=document.createElement('canvas');
     c.width=iw;c.height=ih+banner;
     var ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
@@ -1303,6 +1303,14 @@ function validateAiProblems(data,responseOk,status){
  if(!problems.length&&data&&data.problem&&data.answer)problems=splitLegacyMultiProblem(data)||[{problem:data.problem,answer:data.answer,steps:data.steps,resultValue:data.resultValue}];
  if(!responseOk||!data)throw solverError((data&&data.error)||'AI_UNAVAILABLE',status);
  if(data.readable!==true||!problems.length)throw solverError((data&&data.error)||'AI_BAD_RESPONSE',status||502);
+ var totalMatch=JSON.stringify(data).match(/TOTAL_QUESTIONS\s*=\s*(\d{1,2})/i);
+ var declaredTotal=totalMatch?parseInt(totalMatch[1],10):0;
+ problems.forEach(function(item){
+  item.problem=String(item.problem).replace(/TOTAL_QUESTIONS\s*=\s*\d{1,2}\s*/ig,'').trim();
+  item.answer=String(item.answer).replace(/TOTAL_QUESTIONS\s*=\s*\d{1,2}\s*/ig,'').trim();
+  if(Array.isArray(item.steps))item.steps=item.steps.filter(function(step){return !/^\s*TOTAL_QUESTIONS\s*=/i.test(String(step))});
+ });
+ if(declaredTotal>0&&problems.length!==declaredTotal)throw solverError('AI_INCOMPLETE',502);
  var joined=problems.map(function(item){return String(item.problem)+' '+String(item.answer)}).join(' ');
  if(/الصيغة غير مكتملة|AI_UNAVAILABLE|undefined|null/.test(joined))throw solverError('AI_BAD_RESPONSE',502);
  // A numbered first question with no matching numbered answers is a partial
@@ -1333,7 +1341,7 @@ async function solveWithAiOnce(file,profile){
 }
 async function solveWithAi(file){
  // Rate/quota failures need real backoff; an immediate retry makes them worse.
- var profiles=[{width:1150,quality:.86},{width:1024,quality:.84},{width:920,quality:.82},{width:1024,quality:.86},{width:1150,quality:.88}];
+ var profiles=[{width:1400,quality:.88},{width:1250,quality:.86},{width:1100,quality:.84},{width:1400,quality:.90},{width:1250,quality:.88}];
  var lastError=null;
  for(var attempt=0;attempt<profiles.length;attempt++){
   try{return await solveWithAiOnce(file,profiles[attempt])}
@@ -1341,7 +1349,7 @@ async function solveWithAi(file){
    lastError=e;
    if(!e.retryable||attempt===profiles.length-1)throw e;
    var quota=e.status===429||e.code==='AI_QUOTA'||e.code==='RATE_LIMITED'||e.code==='DAILY_LIMIT';
-   var waits=quota?[12000,25000,45000,70000]:[3500,9000,18000,32000];
+   var waits=quota?[45000,60000,75000,90000]:[5000,15000,30000,45000];
    await solverDelay(waits[attempt]+Math.round(Math.random()*1500));
   }
  }
