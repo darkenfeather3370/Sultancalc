@@ -853,18 +853,19 @@ async function solveWithAi(file){
  }finally{if(timer)clearTimeout(timer)}
 }
 async function readPhoto(file){
- openPhoto();photoResult.classList.remove('show');photoLastResult='';photoText.value='';photoStatus.textContent='جارٍ حل المسألة، انتظر ولا تغلق النافذة';
+ openPhoto();photoResult.classList.remove('show');photoLastResult='';photoText.value='';photoStatus.textContent='جارٍ حل المسألة… انتظر ولا تغلق النافذة';
  photoPreview.src=URL.createObjectURL(file);photoPreview.classList.add('show');
  try{
   var aiFailure='';
   try{
-   var ai=null;
-   photoStatus.textContent='جارٍ حل المسألة، انتظر ولا تغلق النافذة';
+   var ai=null,aiStarted=Date.now();
+   var aiTicker=setInterval(function(){photoStatus.textContent='جارٍ حل المسألة… '+Math.round((Date.now()-aiStarted)/1000)+' ثانية. انتظر ولا تغلق النافذة'},1000);
+   photoStatus.textContent='جارٍ حل المسألة… انتظر ولا تغلق النافذة';
    try{ai=await solveWithAi(file)}catch(firstAiError){
     aiFailure=String((firstAiError&&firstAiError.message)||firstAiError||'');
-    photoStatus.textContent='جارٍ حل المسألة، انتظر ولا تغلق النافذة';
+    photoStatus.textContent='جارٍ حل المسألة… '+Math.round((Date.now()-aiStarted)/1000)+' ثانية. انتظر ولا تغلق النافذة';
     ai=await solveWithAi(file);
-   }finally{}
+   }finally{clearInterval(aiTicker)}
    photoText.value=ai.problem;
    photoLastResult=ai.resultValue||'';
    photoAnswer.textContent=ai.answer;
@@ -874,11 +875,11 @@ async function readPhoto(file){
    return;
   }catch(aiError){
    aiFailure=String((aiError&&aiError.message)||aiError||aiFailure||'');
-   photoStatus.textContent='جارٍ حل المسألة، انتظر ولا تغلق النافذة';
+   photoStatus.textContent='جارٍ حل المسألة… انتظر ولا تغلق النافذة';
   }
   var T=await loadTesseract(),prepared=await prepareOcrImages(file);
   if(prepared.longDivision){
-   photoStatus.textContent='جارٍ حل المسألة، انتظر ولا تغلق النافذة';
+   photoStatus.textContent='جارٍ حل المسألة… انتظر ولا تغلق النافذة';
    var worker=await T.createWorker('eng');
    try{
     var divisor=await ocrDigits(worker,prepared.longDivision.divisor);
@@ -890,7 +891,7 @@ async function readPhoto(file){
     return;
    }
   }
-  var out=await T.recognize(prepared.full,'ara+eng',{logger:function(m){if(m.status==='recognizing text')photoStatus.textContent='جارٍ حل المسألة، انتظر ولا تغلق النافذة'}});
+  var out=await T.recognize(prepared.full,'ara+eng',{logger:function(m){if(m.status==='recognizing text')photoStatus.textContent='جارٍ حل المسألة… انتظر ولا تغلق النافذة'}});
   photoText.value=bestOcrCandidate(out&&out.data?out.data.text:'');
   if(!photoText.value||!normalizeMath(photoText.value)){
    photoText.value='';
