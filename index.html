@@ -176,7 +176,10 @@ button.calc[data-sub-tone="pink"]::before{color:#ff7d9c}
 .display .expr{grid-column:2;grid-row:1;min-width:0;padding:0 42px 0 0}
 .display .error{grid-column:2;grid-row:2;min-width:0}
 .display .result{grid-column:1/-1;grid-row:3;min-width:0;padding:0;align-self:end}
-@media (max-height:680px){.display{min-height:162px;grid-template-columns:76px minmax(0,1fr);grid-template-rows:18px 64px auto;column-gap:10px}.mode{width:64px;line-height:18px}.display-logo{width:64px;height:64px}}
+.display{min-height:198px;grid-template-rows:22px 76px auto}
+.display .expr{font-size:17px;line-height:22px}
+.display .result{font-size:clamp(38px,10vw,54px);letter-spacing:0}
+@media (max-height:680px){.display{min-height:172px;grid-template-columns:76px minmax(0,1fr);grid-template-rows:20px 64px auto;column-gap:10px}.mode{width:64px;line-height:18px}.display-logo{width:64px;height:64px}.display .expr{font-size:16px;line-height:20px}.display .result{font-size:clamp(36px,9.5vw,44px)}}
 
 .mode{cursor:pointer;font-family:inherit}
 .shift-badge{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:3;display:none;background:#ffe45c;color:#111;border:1px solid #000;border-radius:999px;padding:2px 12px;font-size:11px;font-weight:900;letter-spacing:1px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
@@ -322,7 +325,9 @@ try{var savedCalc=JSON.parse(localStorage.getItem('sultancalc-state')||'null');i
 function saveCalcState(){try{localStorage.setItem('sultancalc-state',JSON.stringify({vars:memoryVars,angleMode:angleMode,numberFormat:numberFormat,ans:ans}))}catch(e){}}
 var errorTimer=null;
 function showError(msg){errorEl.textContent=msg;errorEl.classList.add('show');clearTimeout(errorTimer);errorTimer=setTimeout(function(){errorEl.classList.remove('show')},2800)}
-function render(){exprEl.textContent=expression;resultEl.textContent=expression?preview():format(ans);exprEl.scrollLeft=exprEl.scrollWidth;resultEl.scrollLeft=resultEl.scrollWidth;modeBadge.textContent=angleMode+(inverse?' INV':'')+(hyperbolic?' HYP':'');document.body.classList.toggle('shift-active',shiftActive);angleBtn.classList.toggle('shift-on',shiftActive)}
+function fitResult(){resultEl.style.fontSize='';var w=resultEl.clientWidth,sw=resultEl.scrollWidth;if(w>0&&sw>w){var fs=parseFloat(getComputedStyle(resultEl).fontSize);resultEl.style.fontSize=Math.max(24,Math.floor(fs*w/sw))+'px'}resultEl.scrollLeft=resultEl.scrollWidth}
+window.addEventListener('resize',fitResult);
+function render(){exprEl.textContent=expression;resultEl.textContent=expression?preview():format(ans);exprEl.scrollLeft=exprEl.scrollWidth;fitResult();modeBadge.textContent=angleMode+(inverse?' INV':'')+(hyperbolic?' HYP':'');document.body.classList.toggle('shift-active',shiftActive);angleBtn.classList.toggle('shift-on',shiftActive)}
 function preview(){try{if(expression.indexOf('÷R')>=0){var d=divisionRemainder(expression);return format(d.q)+' R '+format(d.r)}return format(evaluate(expression))}catch(e){return expression}}
 function format(n){
  if(typeof n!=='number'||!isFinite(n))return 'Error';
@@ -369,12 +374,12 @@ function equals(){
   if(expression.indexOf('÷R')>=0){
    var d=divisionRemainder(expression),shownR=expression;
    ans=d.q;history.unshift({expr:shownR,res:format(d.q)+' R '+format(d.r)});history=history.slice(0,15);renderHistory();
-   expression=shownR+' =';justEvaluated=true;resultEl.textContent=format(d.q)+' R '+format(d.r);exprEl.textContent=expression;
+   expression=shownR+' =';justEvaluated=true;resultEl.textContent=format(d.q)+' R '+format(d.r);exprEl.textContent=expression;exprEl.scrollLeft=exprEl.scrollWidth;fitResult();
    modeBadge.textContent=angleMode+(inverse?' INV':'')+(hyperbolic?' HYP':'');saveCalcState();return;
   }
   var value=evaluate(expression),shown=expression;
   ans=value;history.unshift({expr:shown,res:format(value)});history=history.slice(0,15);renderHistory();
-  expression=shown+' =';justEvaluated=true;resultEl.textContent=format(value);exprEl.textContent=expression;saveCalcState();
+  expression=shown+' =';justEvaluated=true;resultEl.textContent=format(value);exprEl.textContent=expression;exprEl.scrollLeft=exprEl.scrollWidth;fitResult();saveCalcState();
   modeBadge.textContent=angleMode+(inverse?' INV':'')+(hyperbolic?' HYP':'');
  }catch(e){showError(e.message||'تعذر حساب العملية، راجع الصيغة')}
 }
