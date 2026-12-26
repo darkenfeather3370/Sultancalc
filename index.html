@@ -332,10 +332,11 @@ button.calc[data-sub]::before{font-size:clamp(7px,1.15dvh,8.5px);top:2px}
  button.calc[data-sub]::before{font-size:6.5px;top:1px}
  .sci{font-size:11px}.num,.op{font-size:16px}.func,.backspace{font-size:13px}.equals{font-size:18px}
 }
-/* DEG below history icon; logo in top-left corner with equal top/left gap */
-.mode{position:absolute;z-index:4;top:38px;right:7px;left:auto;width:auto;min-width:34px;max-width:none;margin:0;padding:0;line-height:18px;text-align:center;white-space:nowrap}
-.display-logo{position:absolute;z-index:2;top:5px;left:5px;margin:0}
-.display .expr{padding-right:96px}
+/* DEG close below raised history icon; logo at extreme top-left with equal gaps */
+.history-toggle{top:1px;right:4px}
+.mode{position:absolute;grid-column:auto;grid-row:auto;z-index:4;top:30px;right:4px;left:auto;width:auto;min-width:34px;max-width:none;margin:0;padding:0;line-height:16px;text-align:center;white-space:nowrap}
+.display-logo{position:absolute;grid-column:auto;grid-row:auto;z-index:2;top:2px;left:2px;margin:0}
+.display .expr{padding-right:92px}
 </style>
 </head>
 <body>
