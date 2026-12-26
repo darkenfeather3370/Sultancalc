@@ -246,6 +246,21 @@ body.shift-active button.calc[data-sub]::before{font-size:10.5px;background:rgba
 .photo-solution .big{font-size:22px;line-height:1.55;direction:rtl;unicode-bidi:plaintext;text-align:center;color:#a8d95a;word-break:break-word}
 .photo-solution .steps{font-size:15px;line-height:1.75;direction:rtl;unicode-bidi:plaintext;text-align:right;color:#b9e986;margin-top:6px}
 .photo-actions{flex:0 0 auto}
+
+/* Full-screen solutions view: auto-opens with results; close returns to solver options */
+.photo-result{cursor:pointer}
+.photo-modal.solutions-fullscreen{padding:0;background:#111}
+.photo-modal.solutions-fullscreen .photo-card{width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;padding:0;background:#111}
+.photo-modal.solutions-fullscreen .photo-card>:not(.photo-result):not(.photo-solutions-bar){display:none!important}
+.photo-modal.solutions-fullscreen .photo-result{position:fixed;inset:0;z-index:80;width:100vw;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;background:#111;padding:calc(64px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;cursor:default}
+.photo-modal.solutions-fullscreen .photo-problem-card{max-width:720px;margin-left:auto;margin-right:auto}
+.photo-solutions-bar{position:fixed;top:0;left:0;right:0;z-index:90;display:none;align-items:center;justify-content:space-between;gap:12px;padding:calc(10px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));background:rgba(17,17,17,.96);border-bottom:1px solid #4a4d54;color:#fff;backdrop-filter:blur(8px)}
+.photo-modal.solutions-fullscreen .photo-solutions-bar{display:flex}
+.photo-solutions-title{font-size:18px;font-weight:950;line-height:1.35}
+.photo-solutions-title small{display:block;color:#ffe45c;font-size:13px;font-weight:800}
+.photo-solutions-close{flex:0 0 auto;border:0;border-radius:14px;padding:11px 18px;font-family:inherit;font-size:16px;font-weight:950;color:#102006;background:linear-gradient(180deg,#b7e36b,#7fb32e);box-shadow:0 4px 0 #4d721c;cursor:pointer;touch-action:manipulation}
+.photo-solutions-close:active{transform:translateY(3px);box-shadow:0 1px 0 #4d721c}
+.photo-modal.solutions-fullscreen .photo-count{display:none}
 </style>
 </head>
 <body>
@@ -275,7 +290,8 @@ body.shift-active button.calc[data-sub]::before{font-size:10.5px;background:rgba
   <div id="photoStatus" class="photo-status"></div>
   <label class="photo-label" for="photoText">المسائل كما قرأها البرنامج — تقدر تعدّلها، كل مسألة في سطر:</label>
   <textarea id="photoText" dir="ltr" placeholder="مثال: 25 × 4 + 10"></textarea>
-  <div id="photoResult" class="photo-result" aria-live="polite"></div>
+  <div id="photoSolutionsBar" class="photo-solutions-bar"><div id="photoSolutionsTitle" class="photo-solutions-title">الحلول</div><button id="photoSolutionsClose" class="photo-solutions-close" type="button" aria-label="إغلاق الحلول والعودة لخيارات الحاسبة">إغلاق ✕</button></div>
+   <div id="photoResult" class="photo-result" aria-live="polite" title="اضغط لعرض الحلول بملء الشاشة"></div>
   <div class="photo-actions">
    <button id="photoSolve" class="photo-primary" type="button">حل المسألة</button>
    <button id="photoAgain" class="photo-secondary" type="button">صورة أخرى</button>
@@ -691,7 +707,7 @@ var photoBtn=document.getElementById('photoMathBtn'),photoInput=document.getElem
 function openPhoto(){photoModal.classList.add('open')}
 function openSource(){sourceModal.classList.add('open')}
 function closeSource(){sourceModal.classList.remove('open')}
-function closePhoto(){photoModal.classList.remove('open')}
+function closePhoto(){photoModal.classList.remove('open','solutions-fullscreen')}
 function normalizeMath(raw){
  var t=String(raw||'').replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)}).replace(/[۰-۹]/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)});
  t=t.replace(/الجذر\s*التكعيبي\s*(?:لـ|ل)?/g,' cbrt ').replace(/الجذر\s*التربيعي\s*(?:لـ|ل)?/g,' sqrt ');
@@ -1061,6 +1077,14 @@ function cleanMathText(text){
   .replace(/>=/g,'≥').replace(/<=/g,'≤').replace(/!=/g,'≠').replace(/\\\{([^{}]+)\\\}/g,'∖{$1}').replace(/\\\{/g,'∖{').replace(/\\\}/g,'}').replace(/_\{n ≥ 0\}/g,'₍ₙ≥₀₎').replace(/∖\{([^{}]+)\}/g,'∖‹$1›').replace(/[{}]/g,'').replace(/‹/g,'{').replace(/›/g,'}')
   .replace(/=>/g,'⇒').replace(/\s+/g,' ').trim();
 }
+function openSolutionsFullscreen(){
+ if(!photoResult.classList.contains('show'))return;
+ photoModal.classList.add('solutions-fullscreen');
+ photoResult.scrollTop=0;
+}
+function closeSolutionsFullscreen(){
+ photoModal.classList.remove('solutions-fullscreen');
+}
 function renderPhotoProblems(problems){
  photoResult.innerHTML='';
  problems=problems||[];
@@ -1082,7 +1106,10 @@ function renderPhotoProblems(problems){
   card.appendChild(solution);photoResult.appendChild(card);
  });
  photoResult.classList.toggle('show',!!problems.length);
+ var solutionsTitle=document.getElementById('photoSolutionsTitle');
+ if(solutionsTitle)solutionsTitle.innerHTML=problems.length>1?'تم حل '+problems.length+' مسائل<small>مرّر للأسفل لعرض جميع المسائل ↓</small>':'الحل<small>مرّر للأسفل عند الحاجة ↓</small>';
  photoResult.scrollTop=0;
+ if(problems.length)openSolutionsFullscreen();else closeSolutionsFullscreen();
 }
 function splitPhotoProblemLines(text){
  return String(text||'').split(/\n+/).map(function(line){
@@ -1109,7 +1136,7 @@ function showPhotoSolution(){
   renderPhotoProblems(problems);
   photoStatus.textContent=problems.length>1?'تم حل '+problems.length+' مسائل. راجع كل مسألة قبل اعتماد نتيجتها.':'تم الحل. راجع المسألة قبل اعتماد النتيجة.';
   return problems[0];
- }catch(e){photoLastResult='';photoResult.classList.remove('show');photoStatus.textContent=e.message||'تعذر حل المسألة. عدّل النص وحاول مرة أخرى.';return null}
+ }catch(e){photoLastResult='';photoResult.classList.remove('show');closeSolutionsFullscreen();photoStatus.textContent=e.message||'تعذر حل المسألة. عدّل النص وحاول مرة أخرى.';return null}
 }
 function bestOcrCandidate(text){
  var rawLines=String(text||'').split(/\n+/).map(normalizeMath).filter(function(x){return /[0-9πxy]/.test(x)&&/[+\-×÷^=<>\/]|sin|cos|tan|ln|log|sqrt|cbrt/.test(x)});
@@ -1277,7 +1304,7 @@ async function solveWithAi(file){
  }finally{if(timer)clearTimeout(timer)}
 }
 async function readPhoto(file){
- openPhoto();photoResult.innerHTML='';photoResult.classList.remove('show');photoLastResult='';photoText.value='';
+ openPhoto();closeSolutionsFullscreen();photoResult.innerHTML='';photoResult.classList.remove('show');photoLastResult='';photoText.value='';
  photoPreview.src=URL.createObjectURL(file);photoPreview.classList.add('show');
  var started=Date.now();
  function loadingText(){photoStatus.textContent='جارٍ حل المسألة… '+Math.round((Date.now()-started)/1000)+' ثانية. انتظر ولا تغلق النافذة'}
@@ -1337,6 +1364,9 @@ photoInput.addEventListener('change',function(){if(photoInput.files&&photoInput.
 document.getElementById('photoSolve').addEventListener('click',showPhotoSolution);
 document.getElementById('photoAgain').addEventListener('click',function(){closePhoto();openSource()});
 document.getElementById('photoClose').addEventListener('click',closePhoto);
+document.getElementById('photoSolutionsClose').addEventListener('click',function(e){e.stopPropagation();closeSolutionsFullscreen()});
+photoResult.addEventListener('click',function(){if(!photoModal.classList.contains('solutions-fullscreen'))openSolutionsFullscreen()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&photoModal.classList.contains('solutions-fullscreen'))closeSolutionsFullscreen()});
 photoModal.addEventListener('click',function(e){if(e.target===photoModal)closePhoto()});
 document.getElementById('photoInsertExpr').addEventListener('click',function(){var r=showPhotoSolution();if(r){expression=r.expr.replace(/=.*$/,'').trim();justEvaluated=false;render();closePhoto()}});
 document.getElementById('photoInsertResult').addEventListener('click',function(){var r=photoLastResult?{value:photoLastResult}:showPhotoSolution();if(r){expression=r.value;justEvaluated=false;render();closePhoto()}});
