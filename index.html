@@ -332,9 +332,10 @@ button.calc[data-sub]::before{font-size:clamp(7px,1.15dvh,8.5px);top:2px}
  button.calc[data-sub]::before{font-size:6.5px;top:1px}
  .sci{font-size:11px}.num,.op{font-size:16px}.func,.backspace{font-size:13px}.equals{font-size:18px}
 }
-/* DEG indicator immediately left of the history icon */
-.mode{position:absolute;z-index:4;top:11px;right:45px;left:auto;width:auto;max-width:none;margin:0;padding:0;line-height:18px;text-align:right;white-space:nowrap}
-.display .expr{padding-right:122px}
+/* DEG below history icon; logo in top-left corner with equal top/left gap */
+.mode{position:absolute;z-index:4;top:38px;right:7px;left:auto;width:auto;min-width:34px;max-width:none;margin:0;padding:0;line-height:18px;text-align:center;white-space:nowrap}
+.display-logo{position:absolute;z-index:2;top:5px;left:5px;margin:0}
+.display .expr{padding-right:96px}
 </style>
 </head>
 <body>
