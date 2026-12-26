@@ -55,6 +55,7 @@ button.calc:active,button.calc.pressed{transform:translateY(5px);filter:brightne
 .func:active,.func.pressed{box-shadow:0 2px 0 #041a33,0 5px 9px rgba(0,0,0,.42),inset 0 2px 0 rgba(255,255,255,.3)}
 .clear{color:#fff;background:linear-gradient(180deg,#f87171,#dc2626 55%,#991b1b);box-shadow:0 7px 0 #5f0d0d,0 13px 19px rgba(0,0,0,.45),inset 0 2px 0 rgba(255,255,255,.65),inset 0 -4px 8px rgba(0,0,0,.25)}
 .clear:active,.clear.pressed{box-shadow:0 2px 0 #5f0d0d,0 5px 9px rgba(0,0,0,.42),inset 0 2px 0 rgba(255,255,255,.5)}
+.backspace{font-size:clamp(24px,7vw,34px);line-height:1}
 .equals{font-size:clamp(27px,7.5vw,36px)}
 sup{font-size:.62em;line-height:0}
 @media (min-width:640px){main{padding-left:max(22px,calc((100vw - 560px)/2));padding-right:max(22px,calc((100vw - 560px)/2))}.crest{width:54px;height:54px}h1{font-size:22px}}
@@ -111,8 +112,8 @@ sup{font-size:.62em;line-height:0}
 </div>
 
 <div class="grid basic" aria-label="الحاسبة الأساسية">
-<button class="calc func clear" data-action="clear">C</button>
-<button class="calc func" data-action="backspace">⌫</button>
+<button class="calc func clear" data-action="clear" aria-label="تصفير الشاشة بالكامل" title="تصفير الشاشة بالكامل">C</button>
+<button class="calc func backspace" data-action="backspace" aria-label="حذف آخر رقم أو رمز" title="حذف آخر رقم أو رمز">⌫</button>
 <button class="calc func" data-insert="%">%</button>
 <button class="calc op" data-insert="÷">÷</button>
 
@@ -165,10 +166,12 @@ function insert(text){
  if(text==='.'&&/(^|[^\d])\d*\.\d*$/.test(expression))return;
  expression+=text;render();
 }
-function clearAll(){expression='';justEvaluated=false;errorEl.classList.remove('show');render()}
+function clearAll(){expression='';ans=0;justEvaluated=false;inverse=false;hyperbolic=false;clearTimeout(errorTimer);errorEl.textContent='';errorEl.classList.remove('show');updateTrigLabels()}
 function backspace(){
- if(justEvaluated){clearAll();return}
- var fns=['sin⁻¹(','cos⁻¹(','tan⁻¹(','sinh⁻¹(','cosh⁻¹(','tanh⁻¹(','sinh(','cosh(','tanh(','sin(','cos(','tan(','ln(','log(','√(','abs(','mod'];
+ errorEl.classList.remove('show');
+ if(justEvaluated){expression=format(ans);justEvaluated=false}
+ if(!expression){render();return}
+ var fns=['sin⁻¹(','cos⁻¹(','tan⁻¹(','sinh⁻¹(','cosh⁻¹(','tanh⁻¹(','sinh(','cosh(','tanh(','sin(','cos(','tan(','ln(','log(','√(','abs(','mod','⁻¹'];
  for(var i=0;i<fns.length;i++){if(expression.endsWith(fns[i])){expression=expression.slice(0,-fns[i].length);render();return}}
  expression=expression.slice(0,-1);render();
 }
