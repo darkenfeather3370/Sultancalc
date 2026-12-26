@@ -279,6 +279,17 @@ body.shift-active button.calc[data-sub]::before{font-size:10.5px;background:rgba
 #shiftBtn.shift-on{outline:3px solid #fff;outline-offset:-3px;filter:brightness(1.08)}
 .sci{font-size:clamp(13px,3.9vw,18px)}
 @media (max-height:760px){.display{min-height:168px;grid-template-rows:20px 64px auto}.display-logo{width:64px;height:64px}.display .result{font-size:clamp(34px,9vw,46px)}.grid{gap:6px}.keypad{gap:7px}button.calc[data-sub]{padding-top:11px}.sci{font-size:clamp(12px,3.6vw,16px)}}
+
+/* Clean raised SHIFT + angle keys: no black/yellow outlines or inner rings */
+body.shift-active button.calc[data-sub]{outline:none}
+body.shift-active button.calc[data-sub]::before{background:transparent}
+#angleBtn,#angleBtn.active-mode,#angleBtn.shift-on{color:#fff;background:linear-gradient(180deg,#3a3d43,#24262b 55%,#17181c);border-color:transparent;outline:none;text-shadow:0 1px 1px rgba(0,0,0,.7);box-shadow:0 4px 0 #000,0 8px 14px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.32)}
+#angleBtn::before,#angleBtn.shift-on::before{color:#ffe45c;background:transparent}
+#angleBtn:active,#angleBtn.pressed{box-shadow:0 1px 0 #000,0 4px 8px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.28)}
+#shiftBtn{color:#171717;background:linear-gradient(180deg,#ffec7a,#ffe45c 55%,#f2c81e);border-color:transparent;outline:none;text-shadow:none;box-shadow:0 4px 0 #b98f00,0 8px 14px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.85)}
+#shiftBtn.shift-on{outline:none;filter:brightness(1.07);background:linear-gradient(180deg,#fff3a6,#ffe45c 55%,#f7d02e);box-shadow:0 4px 0 #b98f00,0 8px 14px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.9)}
+#shiftBtn:active,#shiftBtn.pressed{box-shadow:0 1px 0 #b98f00,0 4px 8px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.8)}
+#shiftBtn:focus,#angleBtn:focus{outline:none}
 </style>
 </head>
 <body>
