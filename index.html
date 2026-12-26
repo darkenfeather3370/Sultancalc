@@ -268,9 +268,17 @@ body.shift-active button.calc[data-sub]::before{font-size:10.5px;background:rgba
 .photo-source-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .photo-btn{height:44px;min-height:44px;padding:2px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-size:clamp(13px,3.6vw,15px);overflow:hidden;line-height:1.18;font-weight:850;letter-spacing:0;white-space:nowrap;text-align:center}
 .display{padding-left:3px;grid-template-columns:78px minmax(0,1fr);column-gap:8px}
-.mode,.display-logo{margin-left:0;transform:translateX(-1px)}
+.mode,.display-logo{margin-left:6px;transform:none}
 .display .result{padding-left:2px}
-@media (max-height:680px){.photo-btn{height:40px;min-height:40px;padding:1px 3px;font-size:clamp(12.5px,3.4vw,14px)}.display{grid-template-columns:66px minmax(0,1fr);padding-left:3px}.mode,.display-logo{margin-left:0}}
+@media (max-height:680px){.photo-btn{height:40px;min-height:40px;padding:1px 3px;font-size:clamp(12.5px,3.4vw,14px)}.display{grid-template-columns:66px minmax(0,1fr);padding-left:3px}.mode,.display-logo{margin-left:5px}}
+
+/* Dedicated SHIFT + DEG/RAD and advanced utility rows */
+.scientific{flex:1.55}
+.basic{flex:1.35}
+#shiftBtn{color:#111;background:linear-gradient(180deg,#fff3a6,#ffe45c);text-shadow:none;box-shadow:0 4px 0 #8a6d00,0 8px 14px rgba(0,0,0,.6),inset 0 1px 0 #fff}
+#shiftBtn.shift-on{outline:3px solid #fff;outline-offset:-3px;filter:brightness(1.08)}
+.sci{font-size:clamp(13px,3.9vw,18px)}
+@media (max-height:760px){.display{min-height:168px;grid-template-rows:20px 64px auto}.display-logo{width:64px;height:64px}.display .result{font-size:clamp(34px,9vw,46px)}.grid{gap:6px}.keypad{gap:7px}button.calc[data-sub]{padding-top:11px}.sci{font-size:clamp(12px,3.6vw,16px)}}
 </style>
 </head>
 <body>
@@ -334,11 +342,17 @@ body.shift-active button.calc[data-sub]::before{font-size:10.5px;background:rgba
 
 <section class="keypad">
 <div class="grid scientific" aria-label="الأدوات العلمية">
-<button class="calc sci active-mode" data-action="shift" data-sub="SHIFT" title="SHIFT: اضغطه ثم الزر لتنفيذ الوظيفة الصفراء. اضغط مطولًا لتبديل DEG/RAD/GRAD" id="angleBtn">DEG</button>
+<button class="calc sci active-mode" data-action="angle" data-sub="ANGLE" data-shift="angle" title="تبديل DEG / RAD / GRAD" id="angleBtn">DEG</button>
+<button class="calc sci" data-action="shift" title="SHIFT: اضغطه ثم الزر لتنفيذ الوظيفة الصفراء" id="shiftBtn">SHIFT</button>
 <button class="calc sci" data-action="inv" data-sub="ALPHA" data-shift="alpha" data-sub-tone="pink" id="invBtn">INV</button>
 <button class="calc sci" data-action="hyp" data-sub="MODE" data-shift="mode" id="hypBtn">HYP</button>
+<button class="calc sci" data-action="calc" data-sub="SOLVE" data-shift="solve" title="CALC لحساب قيمة بمتغيرات، وSHIFT+CALC لحل معادلة">CALC</button>
+
 <button class="calc sci" data-sub="STO" data-shift="sto" data-insert="(">(</button>
 <button class="calc sci" data-sub="RCL" data-shift="rcl" data-insert=")">)</button>
+<button class="calc sci" data-action="fraction" data-sub="S⇔D" data-shift="sd" title="إدخال كسر">a/b</button>
+<button class="calc sci" data-action="sd" data-sub="ENG" data-shift="eng" title="التبديل بين الكسر والعشري">S⇔D</button>
+<button class="calc sci" data-action="ans" data-sub="M+" data-shift="mplus" title="آخر نتيجة">Ans</button>
 
 <button class="calc sci trig" data-sub="sin⁻¹" data-shift="asin" data-fn="sin">sin</button>
 <button class="calc sci trig" data-sub="cos⁻¹" data-shift="acos" data-fn="cos">cos</button>
@@ -357,6 +371,12 @@ body.shift-active button.calc[data-sub]::before{font-size:10.5px;background:rgba
 <button class="calc sci" data-sub="Abs" data-shift="abs" data-fn="abs">|x|</button>
 <button class="calc sci" data-sub="×10ˣ" data-shift="times10" data-insert="E">EXP</button>
 <button class="calc sci" data-sub="÷R" data-shift="divrem" data-insert="mod">mod</button>
+
+<button class="calc sci" data-action="cursor-left" data-sub="HOME" data-shift="home" aria-label="تحريك المؤشر لليسار">◀</button>
+<button class="calc sci" data-action="cursor-right" data-sub="END" data-shift="end" aria-label="تحريك المؤشر لليمين">▶</button>
+<button class="calc sci" data-action="mminus" data-sub="MC" data-shift="mc" title="طرح القيمة الحالية من الذاكرة M">M−</button>
+<button class="calc sci" data-action="mr" data-sub="M=" data-shift="mstore" title="استدعاء الذاكرة M">MR</button>
+<button class="calc sci" data-sub=";" data-shift="semicolon" data-insert="," title="فاصلة">,</button>
 </div>
 
 <div class="grid basic" aria-label="الحاسبة الأساسية">
@@ -391,9 +411,9 @@ body.shift-active button.calc[data-sub]::before{font-size:10.5px;background:rgba
 (function(){
 'use strict';
 var exprEl=document.getElementById('expr'),resultEl=document.getElementById('result'),errorEl=document.getElementById('error');
-var modeBadge=document.getElementById('modeBadge'),angleBtn=document.getElementById('angleBtn'),invBtn=document.getElementById('invBtn'),hypBtn=document.getElementById('hypBtn');
+var modeBadge=document.getElementById('modeBadge'),angleBtn=document.getElementById('angleBtn'),shiftBtn=document.getElementById('shiftBtn'),invBtn=document.getElementById('invBtn'),hypBtn=document.getElementById('hypBtn');
 var expression='',justEvaluated=false,angleMode='DEG',inverse=false,hyperbolic=false,ans=0,history=[];
-var shiftActive=false,numberFormat='NORM';
+var shiftActive=false,numberFormat='NORM',cursorPos=0,displayFraction=false,lastResultText='';
 var memoryVars={A:0,B:0,C:0,D:0,E:0,F:0,X:0,Y:0,M:0};
 try{var savedCalc=JSON.parse(localStorage.getItem('sultancalc-state')||'null');if(savedCalc){if(savedCalc.vars)memoryVars=Object.assign(memoryVars,savedCalc.vars);if(savedCalc.angleMode)angleMode=savedCalc.angleMode;if(savedCalc.numberFormat)numberFormat=savedCalc.numberFormat;if(typeof savedCalc.ans==='number')ans=savedCalc.ans}}catch(e){}
 function saveCalcState(){try{localStorage.setItem('sultancalc-state',JSON.stringify({vars:memoryVars,angleMode:angleMode,numberFormat:numberFormat,ans:ans}))}catch(e){}}
@@ -401,11 +421,12 @@ var errorTimer=null;
 function showError(msg){errorEl.textContent=msg;errorEl.classList.add('show');clearTimeout(errorTimer);errorTimer=setTimeout(function(){errorEl.classList.remove('show')},2800)}
 function fitResult(){resultEl.style.fontSize='';var w=resultEl.clientWidth,sw=resultEl.scrollWidth;if(w>0&&sw>w){var fs=parseFloat(getComputedStyle(resultEl).fontSize);resultEl.style.fontSize=Math.max(24,Math.floor(fs*w/sw))+'px'}resultEl.scrollLeft=resultEl.scrollWidth}
 window.addEventListener('resize',fitResult);
-function render(){exprEl.textContent=expression;resultEl.textContent=expression?preview():format(ans);exprEl.scrollLeft=exprEl.scrollWidth;fitResult();modeBadge.textContent=angleMode+(inverse?' INV':'')+(hyperbolic?' HYP':'');document.body.classList.toggle('shift-active',shiftActive);angleBtn.classList.toggle('shift-on',shiftActive)}
+function render(){if(cursorPos>expression.length)cursorPos=expression.length;if(cursorPos<0)cursorPos=0;exprEl.textContent=justEvaluated?expression:(expression.slice(0,cursorPos)+'▏'+expression.slice(cursorPos));resultEl.textContent=justEvaluated?((displayFraction||numberFormat!=='NORM')?format(ans):(lastResultText||format(ans))):(expression?preview():format(ans));exprEl.scrollLeft=exprEl.scrollWidth;fitResult();modeBadge.textContent=angleMode+(inverse?' INV':'')+(hyperbolic?' HYP':'');document.body.classList.toggle('shift-active',shiftActive);if(shiftBtn)shiftBtn.classList.toggle('shift-on',shiftActive)}
 function preview(){try{if(expression.indexOf('÷R')>=0){var d=divisionRemainder(expression);return format(d.q)+' R '+format(d.r)}return format(evaluate(expression))}catch(e){return expression}}
 function format(n){
  if(typeof n!=='number'||!isFinite(n))return 'Error';
  if(Object.is(n,-0))n=0;
+ if(displayFraction)return fracStr(n);
  if(numberFormat==='SCI'&&n!==0)return n.toExponential(9).replace(/\.?0+e/,'e');
  if(numberFormat==='ENG'&&n!==0){var ex=Math.floor(Math.log10(Math.abs(n))/3)*3;return parseFloat((n/Math.pow(10,ex)).toPrecision(10))+'e'+(ex>=0?'+':'')+ex}
  var a=Math.abs(n);
@@ -417,24 +438,25 @@ function insert(text){
  if(justEvaluated){
    if(/^[0-9.πe(ABCDFXYM]/.test(text)||/^(sin|cos|tan|ln|log|√|∛|abs|exp|root|10\^)/.test(text))expression='';
    else expression=format(ans);
-   justEvaluated=false;
+   justEvaluated=false;cursorPos=expression.length;
  }
- if(text==='.'&&/(^|[^\d])\d*\.\d*$/.test(expression))return;
- expression+=text;render();
+ if(text==='.'&&/(^|[^\d])\d*\.\d*$/.test(expression.slice(0,cursorPos)))return;
+ expression=expression.slice(0,cursorPos)+text+expression.slice(cursorPos);cursorPos+=text.length;render();
 }
-function clearAll(){expression='';ans=0;justEvaluated=false;inverse=false;hyperbolic=false;shiftActive=false;saveCalcState();clearTimeout(errorTimer);errorEl.textContent='';errorEl.classList.remove('show');updateTrigLabels()}
+function clearAll(){expression='';cursorPos=0;displayFraction=false;ans=0;justEvaluated=false;inverse=false;hyperbolic=false;shiftActive=false;saveCalcState();clearTimeout(errorTimer);errorEl.textContent='';errorEl.classList.remove('show');updateTrigLabels()}
 function backspace(){
  errorEl.classList.remove('show');
- if(justEvaluated){expression=format(ans);justEvaluated=false}
- if(!expression){render();return}
+ if(justEvaluated){expression=format(ans);justEvaluated=false;cursorPos=expression.length}
+ if(!expression||cursorPos===0){render();return}
+ var before=expression.slice(0,cursorPos),after=expression.slice(cursorPos);
  var fns=['sin⁻¹(','cos⁻¹(','tan⁻¹(','sinh⁻¹(','cosh⁻¹(','tanh⁻¹(','sinh(','cosh(','tanh(','sin(','cos(','tan(','ln(','log(','exp(','root(','√(','∛(','abs(','10^(','×10^(','÷R','mod','⁻¹','²','³'];
- for(var i=0;i<fns.length;i++){if(expression.endsWith(fns[i])){expression=expression.slice(0,-fns[i].length);render();return}}
- expression=expression.slice(0,-1);render();
+ for(var i=0;i<fns.length;i++){if(before.endsWith(fns[i])){before=before.slice(0,-fns[i].length);expression=before+after;cursorPos=before.length;render();return}}
+ before=before.slice(0,-1);expression=before+after;cursorPos=before.length;render();
 }
 function negate(){
  if(justEvaluated){ans=-ans;expression=format(ans);justEvaluated=false;render();return}
- if(!expression){expression='−';render();return}
- expression=expression.startsWith('−(')&&expression.endsWith(')')?expression.slice(2,-1):'−('+expression+')';render();
+ if(!expression){expression='−';cursorPos=1;render();return}
+ expression=expression.startsWith('−(')&&expression.endsWith(')')?expression.slice(2,-1):'−('+expression+')';cursorPos=expression.length;render();
 }
 function trigName(base){return base+(hyperbolic?'h':'')+(inverse?'⁻¹':'')+'('}
 function updateTrigLabels(){
@@ -448,19 +470,19 @@ function equals(){
   if(expression.indexOf('÷R')>=0){
    var d=divisionRemainder(expression),shownR=expression;
    ans=d.q;history.unshift({expr:shownR,res:format(d.q)+' R '+format(d.r)});history=history.slice(0,15);renderHistory();
-   expression=shownR+' =';justEvaluated=true;resultEl.textContent=format(d.q)+' R '+format(d.r);exprEl.textContent=expression;exprEl.scrollLeft=exprEl.scrollWidth;fitResult();
+   expression=shownR+' =';cursorPos=expression.length;justEvaluated=true;lastResultText=format(d.q)+' R '+format(d.r);resultEl.textContent=lastResultText;exprEl.textContent=expression;exprEl.scrollLeft=exprEl.scrollWidth;fitResult();
    modeBadge.textContent=angleMode+(inverse?' INV':'')+(hyperbolic?' HYP':'');saveCalcState();return;
   }
   var value=evaluate(expression),shown=expression;
   ans=value;history.unshift({expr:shown,res:format(value)});history=history.slice(0,15);renderHistory();
-  expression=shown+' =';justEvaluated=true;resultEl.textContent=format(value);exprEl.textContent=expression;exprEl.scrollLeft=exprEl.scrollWidth;fitResult();saveCalcState();
+  expression=shown+' =';cursorPos=expression.length;justEvaluated=true;lastResultText=format(value);resultEl.textContent=lastResultText;exprEl.textContent=expression;exprEl.scrollLeft=exprEl.scrollWidth;fitResult();saveCalcState();
   modeBadge.textContent=angleMode+(inverse?' INV':'')+(hyperbolic?' HYP':'');
  }catch(e){showError(e.message||'تعذر حساب العملية، راجع الصيغة')}
 }
 function renderHistory(){
  var list=document.getElementById('historyList');list.innerHTML='';
  if(!history.length){list.innerHTML='<li style="direction:rtl;text-align:center;display:block;color:#5b7a8c">لا توجد عمليات بعد</li>';return}
- history.forEach(function(item){var li=document.createElement('li');var s=document.createElement('span');s.textContent=item.expr;var b=document.createElement('b');b.textContent='= '+item.res;li.appendChild(s);li.appendChild(b);li.addEventListener('click',function(){expression=item.res;justEvaluated=false;render()});list.appendChild(li)});
+ history.forEach(function(item){var li=document.createElement('li');var s=document.createElement('span');s.textContent=item.expr;var b=document.createElement('b');b.textContent='= '+item.res;li.appendChild(s);li.appendChild(b);li.addEventListener('click',function(){expression=item.res;cursorPos=expression.length;justEvaluated=false;render()});list.appendChild(li)});
 }
 /* Parser: recursive descent, no eval */
 function evaluate(src){
@@ -596,7 +618,7 @@ function rclMenu(){
   .concat([{label:'آخر نتيجة',sub:'Ans = '+format(ans),fn:function(){insert('Ans')}}]));
 }
 function modeMenu(){
- openMenu('MODE — وضع الحاسبة','وحدة الزاوية الحالية '+angleMode+'، وصيغة العرض '+numberFormat+'. تقدر أيضًا تضغط DEG في الشاشة أو تضغط زر DEG مطولًا لتبديل الزاوية.',[
+ openMenu('MODE — وضع الحاسبة','وحدة الزاوية الحالية '+angleMode+'، وصيغة العرض '+numberFormat+'. تقدر أيضًا تضغط زر DEG/RAD أو DEG في الشاشة لتبديل الزاوية.',[
   {label:'الدرجات',sub:'DEG',fn:function(){angleMode='DEG';saveCalcState();updateTrigLabels();showNotice('وحدة الزاوية: DEG')}},
   {label:'الراديان',sub:'RAD',fn:function(){angleMode='RAD';saveCalcState();updateTrigLabels();showNotice('وحدة الزاوية: RAD')}},
   {label:'الغراد',sub:'GRAD',fn:function(){angleMode='GRAD';saveCalcState();updateTrigLabels();showNotice('وحدة الزاوية: GRAD')}},
@@ -639,13 +661,99 @@ function convMenu(){
   CONVERSIONS.map(function(cat){return{label:cat[0],sub:'›',fn:function(){
    openMenu('CONV — '+cat[0],'تحويل القيمة الحالية '+format(val)+'.',
     cat[1].map(function(cv){return{label:cv[0],sub:format(cv[1](val)),fn:function(){
-     var out=cv[1](val);expression=format(out);justEvaluated=false;ans=out;saveCalcState();render();showNotice(cv[0]+': '+format(val)+' = '+format(out));
+     var out=cv[1](val);expression=format(out);cursorPos=expression.length;justEvaluated=false;ans=out;saveCalcState();render();showNotice(cv[0]+': '+format(val)+' = '+format(out));
     }}}));
   }}}));
+}
+
+function angleMenu(){
+ openMenu('ANGLE — وحدة الزاوية','الحالية '+angleMode+'. زر DEG/RAD يبدل بينها مباشرة.',[
+  {label:'الدرجات',sub:'DEG',fn:function(){angleMode='DEG';saveCalcState();updateTrigLabels();showNotice('وحدة الزاوية: DEG')}},
+  {label:'الراديان',sub:'RAD',fn:function(){angleMode='RAD';saveCalcState();updateTrigLabels();showNotice('وحدة الزاوية: RAD')}},
+  {label:'الغراد',sub:'GRAD',fn:function(){angleMode='GRAD';saveCalcState();updateTrigLabels();showNotice('وحدة الزاوية: GRAD')}}
+ ]);
+}
+function toggleSD(){displayFraction=!displayFraction;render();showNotice(displayFraction?'العرض ككسر S⇔D':'العرض عشري S⇔D')}
+function memoryOp(kind){
+ try{
+  if(kind==='mr'){insert('M');return}
+  if(kind==='mc'){memoryVars.M=0;saveCalcState();render();showNotice('تم مسح الذاكرة M');return}
+  var v=currentValue();
+  if(kind==='mplus')memoryVars.M+=v;
+  else if(kind==='mminus')memoryVars.M-=v;
+  else if(kind==='mstore')memoryVars.M=v;
+  saveCalcState();render();showNotice('M = '+format(memoryVars.M));
+ }catch(e){showError('احسب قيمة صحيحة أولًا للذاكرة')}
+}
+function calcWithVars(){
+ var src=(justEvaluated?expression.replace(/\s*=$/,''):expression).trim();
+ if(!src){showError('اكتب عملية فيها متغير مثل X²+2X ثم CALC');return}
+ if(src.indexOf('=')>=0){showError('CALC للعملية بدون =، واستخدم SHIFT ثم CALC لحل معادلة');return}
+ var vars=VAR_NAMES.filter(function(v){return new RegExp('(^|[^A-Za-z])'+v+'(?![A-Za-z])').test(src)});
+ if(!vars.length){try{ans=evaluate(src);expression=src+' =';cursorPos=expression.length;justEvaluated=true;saveCalcState();render();resultEl.textContent=format(ans)}catch(e){showError(e.message)}return}
+ var idx=0;
+ function ask(){
+  if(idx>=vars.length){
+   try{var val=evaluate(src);ans=val;history.unshift({expr:src,res:format(val)});history=history.slice(0,15);renderHistory();expression=src+' =';cursorPos=expression.length;justEvaluated=true;saveCalcState();render();resultEl.textContent=format(val);showNotice('CALC = '+format(val))}catch(e){showError(e.message||'تعذر الحساب')}
+   return;
+  }
+  var v=vars[idx];
+  var input=window.prompt('قيمة '+v+'؟',format(memoryVars[v]));
+  if(input===null)return;
+  var num=Number(String(input).replace(',','.'));
+  if(!isFinite(num)){showError('قيمة غير صحيحة لـ '+v);return}
+  memoryVars[v]=num;saveCalcState();idx++;ask();
+ }
+ ask();
+}
+function solveEquation(){
+ var src=(justEvaluated?expression.replace(/\s*=$/,''):expression).trim();
+ if(!src){showError('اكتب معادلة في X مثل X²−5X+6=0 ثم SHIFT وCALC');return}
+ if(src.indexOf('=')<0)src=src+'=0';
+ var parts=src.split('=');if(parts.length!==2){showError('المعادلة تحتاج علامة = واحدة');return}
+ function f(x){var old=memoryVars.X;memoryVars.X=x;try{return evaluate(parts[0])-evaluate(parts[1])}catch(e){return NaN}finally{memoryVars.X=old}}
+ var roots=[];
+ function addRoot(r){if(isFinite(r)&&Math.abs(f(r))<1e-6&&!roots.some(function(q){return Math.abs(q-r)<1e-7}))roots.push(parseFloat(r.toPrecision(12)))}
+ var prevX=-100,prevY=f(prevX);
+ for(var x=-99.75;x<=100.001;x+=0.25){
+  var y=f(x);
+  if(isFinite(prevY)&&isFinite(y)){
+   if(Math.abs(y)<1e-10)addRoot(x);
+   if(prevY===0)addRoot(prevX);
+   if(prevY*y<0){
+    var a=prevX,b=x,fa=prevY;
+    for(var i=0;i<80;i++){var m=(a+b)/2,fm=f(m);if(fa*fm<=0)b=m;else{a=m;fa=fm}}
+    addRoot((a+b)/2);
+   }
+  }
+  prevX=x;prevY=y;
+ }
+ // Newton polish / tangent roots from several starts
+ [-10,-2,-1,0,1,2,10].forEach(function(start){
+  var x=start;
+  for(var i=0;i<40;i++){var y=f(x),h=1e-6,d=(f(x+h)-f(x-h))/(2*h);if(!isFinite(y)||!isFinite(d)||Math.abs(d)<1e-12)break;var nx=x-y/d;if(!isFinite(nx)||Math.abs(nx)>1e6)break;if(Math.abs(nx-x)<1e-12){x=nx;break}x=nx}
+  addRoot(x);
+ });
+ roots.sort(function(a,b){return a-b});
+ if(!roots.length){showError('لم أجد حلًا حقيقيًا في النطاق −100 إلى 100');return}
+ ans=roots[0];memoryVars.X=roots[0];saveCalcState();
+ history.unshift({expr:src,res:'X = '+roots.map(format).join(' أو ')});history=history.slice(0,15);renderHistory();
+ expression=src;cursorPos=expression.length;justEvaluated=true;render();
+ resultEl.textContent='X = '+roots.map(format).join(' أو ');fitResult();showNotice('SOLVE: X = '+roots.map(format).join(' أو '));
 }
 function handleShift(action){
  setShift(false);
  switch(action){
+  case 'angle':angleMenu();break;
+  case 'solve':solveEquation();break;
+  case 'sd':toggleSD();break;
+  case 'eng':numberFormat=numberFormat==='ENG'?'NORM':'ENG';saveCalcState();render();showNotice('صيغة العرض: '+numberFormat);break;
+  case 'mplus':memoryOp('mplus');break;
+  case 'mc':memoryOp('mc');break;
+  case 'mstore':memoryOp('mstore');break;
+  case 'home':cursorPos=0;justEvaluated=false;render();break;
+  case 'end':cursorPos=expression.length;justEvaluated=false;render();break;
+  case 'semicolon':insert(';');break;
   case 'alpha':alphaMenu();break;
   case 'mode':modeMenu();break;
   case 'sto':stoMenu();break;
@@ -681,11 +789,19 @@ function handle(btn){
    else insert(fn+'(');
    return;
  }
- if(action==='clear')clearAll();
+ if(action==='calc')calcWithVars();
+ else if(action==='fraction'){insert('()/()');cursorPos-=4;render();showNotice('اكتب البسط، ثم ▶ واكتب المقام')}
+ else if(action==='sd')toggleSD();
+ else if(action==='ans')insert('Ans');
+ else if(action==='mminus')memoryOp('mminus');
+ else if(action==='mr')memoryOp('mr');
+ else if(action==='cursor-left'){if(justEvaluated){expression=expression.replace(/\s*=$/,'');justEvaluated=false;cursorPos=expression.length}cursorPos=Math.max(0,cursorPos-(expression.slice(cursorPos-3,cursorPos)===')/('?3:1));render()}
+ else if(action==='cursor-right'){if(justEvaluated){expression=expression.replace(/\s*=$/,'');justEvaluated=false;cursorPos=0}cursorPos=Math.min(expression.length,cursorPos+(expression.slice(cursorPos,cursorPos+3)===')/('?3:1));render()}
+ else if(action==='clear')clearAll();
  else if(action==='backspace')backspace();
  else if(action==='equals')equals();
  else if(action==='negate')negate();
- else if(action==='angle'){angleMode=angleMode==='DEG'?'RAD':angleMode==='RAD'?'GRAD':'DEG';saveCalcState();updateTrigLabels()}
+ else if(action==='angle'){angleMode=angleMode==='DEG'?'RAD':angleMode==='RAD'?'GRAD':'DEG';saveCalcState();updateTrigLabels();showNotice('وحدة الزاوية: '+angleMode)}
  else if(action==='inv'){inverse=!inverse;updateTrigLabels()}
  else if(action==='hyp'){hyperbolic=!hyperbolic;updateTrigLabels()}
 }
@@ -693,16 +809,10 @@ document.querySelectorAll('button.calc').forEach(function(btn){
  var longTimer=null,longFired=false;
  btn.addEventListener('pointerdown',function(e){
   e.preventDefault();btn.classList.add('pressed');
-  if(btn.id==='angleBtn'){
-   longFired=false;
-   longTimer=setTimeout(function(){longFired=true;shiftActive=false;angleMode=angleMode==='DEG'?'RAD':angleMode==='RAD'?'GRAD':'DEG';saveCalcState();updateTrigLabels();showNotice('وحدة الزاوية: '+angleMode)},550);
-   return;
-  }
   handle(btn);
  },{passive:false});
  btn.addEventListener('pointerup',function(){
   btn.classList.remove('pressed');
-  if(btn.id==='angleBtn'){clearTimeout(longTimer);if(!longFired)handle(btn)}
  });
  ['pointercancel','pointerleave'].forEach(function(ev){btn.addEventListener(ev,function(){btn.classList.remove('pressed');clearTimeout(longTimer)})});
  btn.addEventListener('click',function(e){e.preventDefault()});
@@ -1474,8 +1584,8 @@ document.getElementById('photoSolutionsClose').addEventListener('click',function
 photoResult.addEventListener('click',function(){if(!photoModal.classList.contains('solutions-fullscreen'))openSolutionsFullscreen()});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&photoModal.classList.contains('solutions-fullscreen'))closeSolutionsFullscreen()});
 photoModal.addEventListener('click',function(e){if(e.target===photoModal)closePhoto()});
-document.getElementById('photoInsertExpr').addEventListener('click',function(){var r=showPhotoSolution();if(r){expression=r.expr.replace(/=.*$/,'').trim();justEvaluated=false;render();closePhoto()}});
-document.getElementById('photoInsertResult').addEventListener('click',function(){var r=photoLastResult?{value:photoLastResult}:showPhotoSolution();if(r){expression=r.value;justEvaluated=false;render();closePhoto()}});
+document.getElementById('photoInsertExpr').addEventListener('click',function(){var r=showPhotoSolution();if(r){expression=r.expr.replace(/=.*$/,'').trim();cursorPos=expression.length;justEvaluated=false;render();closePhoto()}});
+document.getElementById('photoInsertResult').addEventListener('click',function(){var r=photoLastResult?{value:photoLastResult}:showPhotoSolution();if(r){expression=r.value;cursorPos=expression.length;justEvaluated=false;render();closePhoto()}});
 window.__photoMathTest={normalizeMath:normalizeMath,solvePhotoText:solvePhotoText,bestOcrCandidate:bestOcrCandidate,ocrProblemLines:ocrProblemLines,splitPhotoProblemLines:splitPhotoProblemLines,renderPhotoProblems:renderPhotoProblems,cleanMathText:cleanMathText,splitNumberedText:splitNumberedText,solveLongDivision:solveLongDivision,analyzeLongDivisionPixels:analyzeLongDivisionPixels,otsuThreshold:otsuThreshold};
 
 window.addEventListener('keydown',function(e){
@@ -1488,7 +1598,7 @@ window.addEventListener('keydown',function(e){
  else if(k==='Backspace')backspace();else if(k==='Escape')clearAll();
 });
 renderHistory();updateTrigLabels();
-window.__calcTest={evaluate:evaluate,format:format,handle:handle,handleShift:handleShift,divisionRemainder:divisionRemainder,getState:function(){return{expression:expression,ans:ans,angleMode:angleMode,shiftActive:shiftActive,inverse:inverse,hyperbolic:hyperbolic,vars:Object.assign({},memoryVars),numberFormat:numberFormat}},setExpression:function(v){expression=v;justEvaluated=false;render()}};
+window.__calcTest={evaluate:evaluate,format:format,handle:handle,handleShift:handleShift,divisionRemainder:divisionRemainder,getState:function(){return{expression:expression,ans:ans,angleMode:angleMode,shiftActive:shiftActive,inverse:inverse,hyperbolic:hyperbolic,vars:Object.assign({},memoryVars),numberFormat:numberFormat,cursorPos:cursorPos,displayFraction:displayFraction}},setExpression:function(v){expression=v;cursorPos=v.length;justEvaluated=false;render()},setCursor:function(v){cursorPos=v;render()},solveEquation:solveEquation,calcWithVars:calcWithVars};
 })();
 </script>
 </body>
