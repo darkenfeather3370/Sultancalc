@@ -263,13 +263,21 @@ body.shift-active button.calc[data-sub]::before{font-size:10.5px;background:rgba
 #photoRetry{display:none;grid-column:1/-1;background:linear-gradient(180deg,#ffe45c,#d9b91f);color:#171717}
 #photoRetry.show{display:block}
 .photo-modal.solutions-fullscreen .photo-count{display:none}
+
+/* Longer solver labels + logo nearer left display edge */
+.photo-source-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.photo-btn{height:44px;min-height:44px;padding:0 4px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:clamp(12.5px,3.55vw,15px);line-height:1.15;font-weight:850;letter-spacing:0;white-space:nowrap;text-align:center}
+.display{padding-left:3px;grid-template-columns:78px minmax(0,1fr);column-gap:8px}
+.mode,.display-logo{margin-left:0;transform:translateX(-1px)}
+.display .result{padding-left:2px}
+@media (max-height:680px){.photo-btn{height:40px;min-height:40px;padding:0 3px;font-size:clamp(12px,3.45vw,14px)}.display{grid-template-columns:66px minmax(0,1fr);padding-left:3px}.mode,.display-logo{margin-left:0}}
 </style>
 </head>
 <body>
 <main>
 <div class="photo-source-row" aria-label="حل مسألة رياضية">
-<button id="photoMathBtn" class="photo-btn" type="button">📷 حل مسألة من الكاميرا</button>
-<button id="albumMathBtn" class="photo-btn photo-album-btn" type="button">🖼️ حل مسألة من الألبوم</button>
+<button id="photoMathBtn" class="photo-btn" type="button">📷 حل مسائل حسابية من الكاميرا</button>
+<button id="albumMathBtn" class="photo-btn photo-album-btn" type="button">🖼️ حل مسائل حسابية من ألبوم الصور</button>
 </div>
 <input id="photoMathInput" type="file" accept="image/*" capture="environment" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
 <input id="albumMathInput" type="file" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
@@ -278,8 +286,8 @@ body.shift-active button.calc[data-sub]::before{font-size:10.5px;background:rgba
   <h2 id="sourceTitle">مسح مسألة رياضية</h2>
   <p>اختر تصوير المسألة الآن، أو اختيار صورة محفوظة من الألبوم.</p>
   <div class="source-actions">
-   <button id="chooseCamera" class="source-camera" type="button">📷 حل مسألة من الكاميرا</button>
-   <button id="chooseAlbum" class="source-album" type="button">🖼️ حل مسألة من الألبوم</button>
+   <button id="chooseCamera" class="source-camera" type="button">📷 حل مسائل حسابية من الكاميرا</button>
+   <button id="chooseAlbum" class="source-album" type="button">🖼️ حل مسائل حسابية من ألبوم الصور</button>
    <button id="chooseCancel" class="source-cancel" type="button">إلغاء</button>
   </div>
  </div>
