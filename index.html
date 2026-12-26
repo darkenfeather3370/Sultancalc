@@ -60,6 +60,30 @@ button.calc:active,button.calc.pressed{transform:translateY(5px);filter:brightne
 sup{font-size:.62em;line-height:0}
 @media (min-width:640px){main{padding-left:max(22px,calc((100vw - 560px)/2));padding-right:max(22px,calc((100vw - 560px)/2))}.crest{width:54px;height:54px}h1{font-size:22px}}
 @media (max-height:680px){.crest{width:38px;height:38px}h1{font-size:16px}.sub{display:none}.display{min-height:76px;padding-top:9px}.result{font-size:34px}.grid{gap:6px}.keypad{gap:7px}button.calc{border-radius:14px}}
+
+.photo-btn{width:100%;border:0;border-radius:16px;padding:11px 14px;font-family:inherit;font-size:17px;font-weight:900;color:#001b3f;background:linear-gradient(180deg,#fff0a3,#ffcc00 55%,#e0aa00);box-shadow:0 6px 0 #8a6800,0 12px 20px rgba(0,0,0,.42),inset 0 2px 0 rgba(255,255,255,.9);cursor:pointer;touch-action:manipulation}
+.photo-btn:active{transform:translateY(4px);box-shadow:0 2px 0 #8a6800,0 6px 12px rgba(0,0,0,.4)}
+.photo-modal{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,8,24,.72);backdrop-filter:blur(5px)}
+.photo-modal.open{display:flex}
+.photo-card{width:min(560px,100%);max-height:92dvh;overflow:auto;background:linear-gradient(180deg,#07366d,#001b3f);border:1px solid rgba(255,204,0,.55);border-radius:24px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.25)}
+.photo-card h2{margin:0 0 6px;color:#ffcc00;font-size:22px}
+.photo-note{margin:0 0 12px;color:#dbeafe;font-size:13px;line-height:1.7;font-weight:700}
+.photo-preview{display:none;width:100%;max-height:220px;object-fit:contain;background:#fff;border-radius:14px;margin-bottom:12px}
+.photo-preview.show{display:block}
+.photo-status{min-height:24px;color:#fde68a;font-weight:900;text-align:center;margin:8px 0}
+.photo-label{display:block;color:#bfdbfe;font-size:13px;font-weight:900;margin:10px 0 5px}
+#photoText{width:100%;min-height:64px;resize:vertical;border:1px solid rgba(255,204,0,.45);border-radius:14px;background:rgba(0,10,28,.9);color:#fff;padding:11px;font-size:20px;font-weight:800;direction:ltr;text-align:left}
+.photo-result{display:none;margin-top:12px;background:rgba(0,10,28,.88);border:1px solid rgba(255,204,0,.4);border-radius:16px;padding:12px;line-height:1.8}
+.photo-result.show{display:block}
+.photo-result .big{direction:ltr;text-align:center;font-size:34px;font-weight:900;color:#ffcc00;word-break:break-word}
+.photo-result .steps{color:#dbeafe;font-size:14px;font-weight:700;white-space:pre-line}
+.photo-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}
+.photo-actions button{border:0;border-radius:14px;padding:12px 8px;font-family:inherit;font-size:15px;font-weight:900;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.45)}
+.photo-actions button:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.45)}
+.photo-primary{background:linear-gradient(180deg,#ffe873,#ffcc00);color:#001b3f}
+.photo-secondary{background:linear-gradient(180deg,#315f91,#0a2c52);color:#fff}
+.photo-close{grid-column:1/-1;background:linear-gradient(180deg,#f87171,#b91c1c);color:#fff}
+@media (max-height:680px){.photo-btn{padding:8px 12px;font-size:15px}}
 </style>
 </head>
 <body>
@@ -72,6 +96,27 @@ sup{font-size:.62em;line-height:0}
 <button id="toggleHistory" class="history-toggle" type="button">السجل</button>
 </header>
 
+
+<button id="photoMathBtn" class="photo-btn" type="button">📷 تصوير مسألة رياضية</button>
+<input id="photoMathInput" type="file" accept="image/*" capture="environment" hidden>
+<div id="photoModal" class="photo-modal" role="dialog" aria-modal="true" aria-labelledby="photoTitle">
+ <div class="photo-card">
+  <h2 id="photoTitle">حل مسألة من صورة</h2>
+  <p class="photo-note">صوّر المسألة بوضوح وقرّب الكاميرا منها. القراءة المطبوعة أدق، أما خط اليد فقد يخطئ؛ راجع النص قبل اعتماد النتيجة.</p>
+  <img id="photoPreview" class="photo-preview" alt="صورة المسألة">
+  <div id="photoStatus" class="photo-status"></div>
+  <label class="photo-label" for="photoText">المسألة كما قرأها البرنامج — تقدر تعدّلها:</label>
+  <textarea id="photoText" dir="ltr" placeholder="مثال: 25 × 4 + 10"></textarea>
+  <div id="photoResult" class="photo-result"><div class="big" id="photoAnswer"></div><div class="steps" id="photoSteps"></div></div>
+  <div class="photo-actions">
+   <button id="photoSolve" class="photo-primary" type="button">حل المسألة</button>
+   <button id="photoAgain" class="photo-secondary" type="button">تصوير أخرى</button>
+   <button id="photoInsertExpr" class="photo-secondary" type="button">وضع المسألة في الحاسبة</button>
+   <button id="photoInsertResult" class="photo-secondary" type="button">وضع النتيجة في الحاسبة</button>
+   <button id="photoClose" class="photo-close" type="button">إغلاق</button>
+  </div>
+ </div>
+</div>
 <section class="display" aria-live="polite">
 <div id="modeBadge" class="mode">DEG</div>
 <div id="error" class="error"></div>
@@ -308,6 +353,71 @@ document.addEventListener('dblclick',function(e){e.preventDefault()},{passive:fa
 document.addEventListener('gesturestart',function(e){e.preventDefault()},{passive:false});
 document.getElementById('toggleHistory').addEventListener('click',function(){document.getElementById('historyPanel').classList.toggle('open')});
 document.getElementById('clearHistory').addEventListener('click',function(){history=[];renderHistory()});
+
+// Photo math: free client-side OCR, no API key and no image upload to a server.
+var photoBtn=document.getElementById('photoMathBtn'),photoInput=document.getElementById('photoMathInput'),photoModal=document.getElementById('photoModal'),photoPreview=document.getElementById('photoPreview'),photoStatus=document.getElementById('photoStatus'),photoText=document.getElementById('photoText'),photoResult=document.getElementById('photoResult'),photoAnswer=document.getElementById('photoAnswer'),photoSteps=document.getElementById('photoSteps'),photoLastResult='';
+function openPhoto(){photoModal.classList.add('open')}
+function closePhoto(){photoModal.classList.remove('open')}
+function normalizeMath(raw){
+ var t=String(raw||'').replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)}).replace(/[۰-۹]/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)});
+ t=t.replace(/[٫،]/g,'.').replace(/[×✕✖*]/g,'×').replace(/[÷/]/g,'÷').replace(/[−–—]/g,'-').replace(/√/g,'sqrt').replace(/π/g,'π').replace(/[²]/g,'²').replace(/[³]/g,'^3');
+ t=t.replace(/\b(sin|cos|tan|ln|log|sqrt|abs)\s+/gi,'$1(').replace(/\s+/g,' ').trim();
+ // Common OCR confusions only beside digits/operators.
+ t=t.replace(/(^|[\d+\-×÷(^=])\s*[xX]\s*(?=[\d(])/g,'$1×').replace(/(\d)\s*[oO]\s*(?=[+\-×÷=)]|$)/g,'$10').replace(/(^|[+\-×÷(^=])\s*[lI|]\s*(?=\d)/g,'$11');
+ return t.replace(/[^0-9+\-×÷().^%!πeE=<>a-zA-Z ]/g,'').replace(/\s+/g,' ').trim();
+}
+function solvePhotoText(raw){
+ var text=normalizeMath(raw);if(!text)throw new Error('لم أقرأ مسألة واضحة. عدّل النص أو صوّرها من جديد.');
+ var eq=text.split('=');var expr=(eq.length>1&&eq[eq.length-1].trim()===''?eq.slice(0,-1).join('='):text).trim();
+ if(eq.length===2&&/[xX]/.test(eq[0])&&!/[xX]/.test(eq[1])){
+   var rhs=evaluate(eq[1]);var f=function(v){return evaluate(eq[0].replace(/[xX]/g,'('+v+')'))-rhs};
+   var f0=f(0),f1=f(1),a=f1-f0;if(Math.abs(a)<1e-12)throw new Error('تعذر حل المعادلة بهذه الصيغة.');
+   var x=-f0/a;return {expr:text,answer:'x = '+format(x),value:format(x),steps:'معادلة خطية في x\nبالتعويض والحل: x = '+format(x)+'\nراجع قراءة المسألة، خصوصًا إذا كانت بخط اليد.'};
+ }
+ var value=evaluate(expr);return {expr:expr,answer:format(value),value:format(value),steps:'المسألة: '+expr+'\nالنتيجة = '+format(value)+'\nراجع قراءة المسألة، خصوصًا إذا كانت بخط اليد.'};
+}
+function showPhotoSolution(){
+ try{var r=solvePhotoText(photoText.value);photoText.value=r.expr;photoLastResult=r.value;photoAnswer.textContent=r.answer;photoSteps.textContent=r.steps;photoResult.classList.add('show');photoStatus.textContent='تم الحل. راجع المسألة قبل اعتماد النتيجة.';return r}
+ catch(e){photoLastResult='';photoResult.classList.remove('show');photoStatus.textContent=e.message||'تعذر حل المسألة. عدّل النص وحاول مرة أخرى.';return null}
+}
+function bestOcrCandidate(text){
+ var lines=String(text||'').split(/\n+/).map(normalizeMath).filter(function(x){return /[0-9π]/.test(x)&&/[+\-×÷^=]|sin|cos|tan|ln|log|sqrt/.test(x)});
+ lines.sort(function(a,b){return b.length-a.length});
+ for(var i=0;i<lines.length;i++){try{solvePhotoText(lines[i]);return lines[i]}catch(e){}}
+ return lines[0]||normalizeMath(text);
+}
+function loadTesseract(){
+ if(window.Tesseract)return Promise.resolve(window.Tesseract);
+ return new Promise(function(resolve,reject){var sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';sc.onload=function(){resolve(window.Tesseract)};sc.onerror=function(){reject(new Error('تعذر تحميل قارئ الصور. تأكد من الإنترنت وحاول مرة أخرى.'))};document.head.appendChild(sc)});
+}
+function preprocessImage(file){
+ return new Promise(function(resolve){
+  var img=new Image(),url=URL.createObjectURL(file);
+  img.onload=function(){try{var scale=Math.min(2,Math.max(1,1600/Math.max(img.width,img.height)));var c=document.createElement('canvas');c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);var ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);var d=ctx.getImageData(0,0,c.width,c.height);for(var i=0;i<d.data.length;i+=4){var g=.299*d.data[i]+.587*d.data[i+1]+.114*d.data[i+2];g=g>165?255:0;d.data[i]=d.data[i+1]=d.data[i+2]=g}ctx.putImageData(d,0,0);URL.revokeObjectURL(url);c.toBlob(function(b){resolve(b||file)},'image/png')}catch(e){resolve(file)}};
+  img.onerror=function(){resolve(file)};img.src=url;
+ });
+}
+async function readPhoto(file){
+ openPhoto();photoResult.classList.remove('show');photoLastResult='';photoText.value='';photoStatus.textContent='جارٍ قراءة الصورة… قد تستغرق أول مرة قليلًا.';
+ photoPreview.src=URL.createObjectURL(file);photoPreview.classList.add('show');
+ try{
+  var T=await loadTesseract(),prepared=await preprocessImage(file);
+  var out=await T.recognize(prepared,'ara+eng',{logger:function(m){if(m.status==='recognizing text')photoStatus.textContent='جارٍ قراءة الصورة… '+Math.round((m.progress||0)*100)+'%'}});
+  photoText.value=bestOcrCandidate(out&&out.data?out.data.text:'');
+  if(!photoText.value)throw new Error('لم أستطع قراءة المسألة. قرّب الكاميرا واجعل الإضاءة واضحة، أو اكتبها في المربع.');
+  showPhotoSolution();
+ }catch(e){photoStatus.textContent=e.message||'تعذر قراءة الصورة. حاول مرة أخرى أو اكتب المسألة في المربع.'}
+}
+photoBtn.addEventListener('click',function(){photoInput.click()});
+photoInput.addEventListener('change',function(){if(photoInput.files&&photoInput.files[0])readPhoto(photoInput.files[0]);photoInput.value=''});
+document.getElementById('photoSolve').addEventListener('click',showPhotoSolution);
+document.getElementById('photoAgain').addEventListener('click',function(){photoInput.click()});
+document.getElementById('photoClose').addEventListener('click',closePhoto);
+photoModal.addEventListener('click',function(e){if(e.target===photoModal)closePhoto()});
+document.getElementById('photoInsertExpr').addEventListener('click',function(){var r=showPhotoSolution();if(r){expression=r.expr.replace(/=.*$/,'').trim();justEvaluated=false;render();closePhoto()}});
+document.getElementById('photoInsertResult').addEventListener('click',function(){var r=photoLastResult?{value:photoLastResult}:showPhotoSolution();if(r){expression=r.value;justEvaluated=false;render();closePhoto()}});
+window.__photoMathTest={normalizeMath:normalizeMath,solvePhotoText:solvePhotoText,bestOcrCandidate:bestOcrCandidate};
+
 window.addEventListener('keydown',function(e){
  var k=e.key;
  if(/^[0-9.]$/.test(k))insert(k);
