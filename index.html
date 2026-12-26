@@ -83,6 +83,17 @@ sup{font-size:.62em;line-height:0}
 .photo-primary{background:linear-gradient(180deg,#ffe873,#ffcc00);color:#001b3f}
 .photo-secondary{background:linear-gradient(180deg,#315f91,#0a2c52);color:#fff}
 .photo-close{grid-column:1/-1;background:linear-gradient(180deg,#f87171,#b91c1c);color:#fff}
+.source-modal{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center;padding:18px;background:rgba(0,8,24,.72);backdrop-filter:blur(5px)}
+.source-modal.open{display:flex}
+.source-card{width:min(520px,100%);background:linear-gradient(180deg,#07366d,#001b3f);border:1px solid rgba(255,204,0,.55);border-radius:24px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.65)}
+.source-card h2{margin:0 0 6px;color:#ffcc00;font-size:22px;text-align:center}
+.source-card p{margin:0 0 14px;color:#dbeafe;font-size:14px;line-height:1.7;font-weight:700;text-align:center}
+.source-actions{display:grid;gap:11px}
+.source-actions button{border:0;border-radius:16px;padding:16px 12px;font-family:inherit;font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.45),inset 0 2px 0 rgba(255,255,255,.5);touch-action:manipulation}
+.source-actions button:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.45)}
+.source-camera{background:linear-gradient(180deg,#ffe873,#ffcc00);color:#001b3f}
+.source-album{background:linear-gradient(180deg,#60a5fa,#1d4ed8);color:#fff}
+.source-cancel{background:linear-gradient(180deg,#f87171,#b91c1c);color:#fff}
 @media (max-height:680px){.photo-btn{padding:8px 12px;font-size:15px}}
 </style>
 </head>
@@ -99,10 +110,22 @@ sup{font-size:.62em;line-height:0}
 
 <button id="photoMathBtn" class="photo-btn" type="button">📷 تصوير مسألة رياضية</button>
 <input id="photoMathInput" type="file" accept="image/*" capture="environment" hidden>
+<input id="albumMathInput" type="file" accept="image/*" hidden>
+<div id="sourceModal" class="source-modal" role="dialog" aria-modal="true" aria-labelledby="sourceTitle">
+ <div class="source-card">
+  <h2 id="sourceTitle">مسح مسألة رياضية</h2>
+  <p>اختر تصوير المسألة الآن، أو اختيار صورة محفوظة من الألبوم.</p>
+  <div class="source-actions">
+   <button id="chooseCamera" class="source-camera" type="button">📷 تصوير بالكاميرا</button>
+   <button id="chooseAlbum" class="source-album" type="button">🖼️ اختيار من الألبوم</button>
+   <button id="chooseCancel" class="source-cancel" type="button">إلغاء</button>
+  </div>
+ </div>
+</div>
 <div id="photoModal" class="photo-modal" role="dialog" aria-modal="true" aria-labelledby="photoTitle">
  <div class="photo-card">
   <h2 id="photoTitle">حل مسألة من صورة</h2>
-  <p class="photo-note">صوّر المسألة بوضوح وقرّب الكاميرا منها. القراءة المطبوعة أدق، أما خط اليد فقد يخطئ؛ راجع النص قبل اعتماد النتيجة.</p>
+  <p class="photo-note">صوّر المسألة بوضوح أو اختر صورة واضحة من الألبوم. القراءة المطبوعة أدق، أما خط اليد فقد يخطئ؛ راجع النص قبل اعتماد النتيجة.</p>
   <img id="photoPreview" class="photo-preview" alt="صورة المسألة">
   <div id="photoStatus" class="photo-status"></div>
   <label class="photo-label" for="photoText">المسألة كما قرأها البرنامج — تقدر تعدّلها:</label>
@@ -110,7 +133,7 @@ sup{font-size:.62em;line-height:0}
   <div id="photoResult" class="photo-result"><div class="big" id="photoAnswer"></div><div class="steps" id="photoSteps"></div></div>
   <div class="photo-actions">
    <button id="photoSolve" class="photo-primary" type="button">حل المسألة</button>
-   <button id="photoAgain" class="photo-secondary" type="button">تصوير أخرى</button>
+   <button id="photoAgain" class="photo-secondary" type="button">صورة أخرى</button>
    <button id="photoInsertExpr" class="photo-secondary" type="button">وضع المسألة في الحاسبة</button>
    <button id="photoInsertResult" class="photo-secondary" type="button">وضع النتيجة في الحاسبة</button>
    <button id="photoClose" class="photo-close" type="button">إغلاق</button>
@@ -355,8 +378,10 @@ document.getElementById('toggleHistory').addEventListener('click',function(){doc
 document.getElementById('clearHistory').addEventListener('click',function(){history=[];renderHistory()});
 
 // Photo math: free client-side OCR, no API key and no image upload to a server.
-var photoBtn=document.getElementById('photoMathBtn'),photoInput=document.getElementById('photoMathInput'),photoModal=document.getElementById('photoModal'),photoPreview=document.getElementById('photoPreview'),photoStatus=document.getElementById('photoStatus'),photoText=document.getElementById('photoText'),photoResult=document.getElementById('photoResult'),photoAnswer=document.getElementById('photoAnswer'),photoSteps=document.getElementById('photoSteps'),photoLastResult='';
+var photoBtn=document.getElementById('photoMathBtn'),photoInput=document.getElementById('photoMathInput'),albumInput=document.getElementById('albumMathInput'),sourceModal=document.getElementById('sourceModal'),photoModal=document.getElementById('photoModal'),photoPreview=document.getElementById('photoPreview'),photoStatus=document.getElementById('photoStatus'),photoText=document.getElementById('photoText'),photoResult=document.getElementById('photoResult'),photoAnswer=document.getElementById('photoAnswer'),photoSteps=document.getElementById('photoSteps'),photoLastResult='';
 function openPhoto(){photoModal.classList.add('open')}
+function openSource(){sourceModal.classList.add('open')}
+function closeSource(){sourceModal.classList.remove('open')}
 function closePhoto(){photoModal.classList.remove('open')}
 function normalizeMath(raw){
  var t=String(raw||'').replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)}).replace(/[۰-۹]/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)});
@@ -408,10 +433,15 @@ async function readPhoto(file){
   showPhotoSolution();
  }catch(e){photoStatus.textContent=e.message||'تعذر قراءة الصورة. حاول مرة أخرى أو اكتب المسألة في المربع.'}
 }
-photoBtn.addEventListener('click',function(){photoInput.click()});
+photoBtn.addEventListener('click',openSource);
+document.getElementById('chooseCamera').addEventListener('click',function(){closeSource();photoInput.click()});
+document.getElementById('chooseAlbum').addEventListener('click',function(){closeSource();albumInput.click()});
+document.getElementById('chooseCancel').addEventListener('click',closeSource);
+sourceModal.addEventListener('click',function(e){if(e.target===sourceModal)closeSource()});
+albumInput.addEventListener('change',function(){if(albumInput.files&&albumInput.files[0])readPhoto(albumInput.files[0]);albumInput.value=''});
 photoInput.addEventListener('change',function(){if(photoInput.files&&photoInput.files[0])readPhoto(photoInput.files[0]);photoInput.value=''});
 document.getElementById('photoSolve').addEventListener('click',showPhotoSolution);
-document.getElementById('photoAgain').addEventListener('click',function(){photoInput.click()});
+document.getElementById('photoAgain').addEventListener('click',function(){closePhoto();openSource()});
 document.getElementById('photoClose').addEventListener('click',closePhoto);
 photoModal.addEventListener('click',function(e){if(e.target===photoModal)closePhoto()});
 document.getElementById('photoInsertExpr').addEventListener('click',function(){var r=showPhotoSolution();if(r){expression=r.expr.replace(/=.*$/,'').trim();justEvaluated=false;render();closePhoto()}});
