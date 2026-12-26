@@ -337,23 +337,26 @@ button.calc[data-sub]::before{font-size:clamp(7px,1.15dvh,8.5px);top:2px}
 .mode{position:absolute;grid-column:auto;grid-row:auto;z-index:4;top:30px;right:4px;left:auto;width:auto;min-width:34px;max-width:none;margin:0;padding:0;line-height:16px;text-align:center;white-space:nowrap}
 .display-logo{position:absolute;grid-column:auto;grid-row:auto;z-index:2;top:2px;left:2px;margin:0}
 .display .expr{padding-right:92px}
-/* Animated, clearly tappable history clock */
-.history-toggle{display:grid;place-items:center;padding:0;overflow:visible;-webkit-tap-highlight-color:transparent}
-.history-toggle::after{content:"";position:absolute;inset:3px;border:2px solid rgba(105,145,18,.72);border-radius:50%;pointer-events:none;animation:historyPulse 2.6s ease-out infinite}
-.history-clock{width:27px;height:27px;display:block;overflow:visible;filter:drop-shadow(0 1px 1px rgba(255,255,255,.65))}
+/* Animated history clock with a close, fire-yellow radiating ring glow */
+.history-toggle{display:grid;place-items:center;padding:0;overflow:visible;-webkit-tap-highlight-color:transparent;isolation:isolate}
+.history-toggle::before,.history-toggle::after{content:"";position:absolute;inset:3px;border-radius:50%;pointer-events:none;z-index:-1}
+.history-toggle::before{border:2px solid rgba(255,190,0,.95);box-shadow:0 0 3px 1px rgba(255,176,0,.95),0 0 6px 2px rgba(255,111,0,.55),inset 0 0 4px rgba(255,214,64,.9);animation:historyFireGlow 1.8s ease-out infinite}
+.history-toggle::after{border:2px solid rgba(255,224,92,.9);box-shadow:0 0 3px 1px rgba(255,205,0,.9),0 0 5px 2px rgba(255,128,0,.45);animation:historyFireGlow 1.8s ease-out .9s infinite}
+.history-clock{width:27px;height:27px;display:block;overflow:visible;filter:drop-shadow(0 0 2px rgba(255,190,0,.95)) drop-shadow(0 0 4px rgba(255,111,0,.5))}
 .history-clock .clock-face{fill:rgba(255,255,255,.58);stroke:#2d4540;stroke-width:2.2}
 .history-clock .clock-ticks{stroke:#5b716c;stroke-width:1.4;stroke-linecap:round}
 .history-clock .clock-hand{stroke:#263b37;stroke-linecap:round;transform-origin:16px 16px}
 .history-clock .hour-hand{stroke-width:2.4;animation:historyHour 18s linear infinite}
 .history-clock .minute-hand{stroke-width:1.8;animation:historyMinute 3s linear infinite}
-.history-clock .clock-pin{fill:#7aa616;stroke:#263b37;stroke-width:.8}
-.history-toggle:focus-visible{outline:2px solid #7aa616;outline-offset:1px}
+.history-clock .clock-pin{fill:#ffb300;stroke:#263b37;stroke-width:.8}
+.history-toggle:focus-visible{outline:2px solid #ffb300;outline-offset:1px}
 @keyframes historyMinute{to{transform:rotate(360deg)}}
 @keyframes historyHour{to{transform:rotate(360deg)}}
-@keyframes historyPulse{0%{transform:scale(.82);opacity:.75}55%{transform:scale(1.08);opacity:.18}100%{transform:scale(1.14);opacity:0}}
+@keyframes historyFireGlow{0%{transform:scale(.9);opacity:1}55%{transform:scale(1.02);opacity:.55}100%{transform:scale(1.07);opacity:0}}
 @media (prefers-reduced-motion:reduce){
- .history-toggle::after,.history-clock .hour-hand,.history-clock .minute-hand{animation:none}
- .history-toggle::after{opacity:.28;transform:scale(1)}
+ .history-toggle::before,.history-toggle::after,.history-clock .hour-hand,.history-clock .minute-hand{animation:none}
+ .history-toggle::before{opacity:.95;transform:scale(1)}
+ .history-toggle::after{display:none}
 }
 </style>
 </head>
