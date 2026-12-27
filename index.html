@@ -1510,6 +1510,21 @@ async function ocrDigits(worker,blob){
 }
 
 var AI_SOLVER_URL='https://sultancalc-solver.darkenfeather1.workers.dev/solve';
+var USAGE_EVENT_URL='https://qurayyat-riyadh-transport.darkenfeather1.workers.dev/calc-usage-event';
+var photoSource='unknown',photoAiAttempts=0;
+function reportUsage(outcome,reason,method,problemCount,started){
+ try{fetch(USAGE_EVENT_URL,{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,body:JSON.stringify({source:photoSource,outcome:outcome,reason:reason||'',method:method||'',problemCount:problemCount||0,aiAttempts:photoAiAttempts,durationMs:Math.max(0,Date.now()-started)})}).catch(function(){})}catch(e){}
+}
+function usageReason(e){
+ var c=String((e&&e.code)||'');
+ if(c==='AI_QUOTA'||c==='RATE_LIMITED'||c==='DAILY_LIMIT')return 'quota';
+ if(c==='AI_TIMEOUT')return 'timeout';
+ if(c==='AI_UNREACHABLE')return 'network';
+ if(c==='AI_INCOMPLETE')return 'incomplete';
+ if(c==='AI_BAD_RESPONSE')return 'bad_response';
+ if(c==='AI_NOT_CONFIGURED')return 'not_configured';
+ return 'service_error';
+}
 function compressImageForAi(file,profile){
  profile=profile||{};
  return new Promise(function(resolve,reject){
@@ -1616,10 +1631,12 @@ async function solveWithAiOnce(file,profile){
  }finally{if(timer)clearTimeout(timer)}
 }
 async function solveWithAi(file){
+ photoAiAttempts=0;
  // Rate/quota failures need real backoff; an immediate retry makes them worse.
  var profiles=[{width:1400,quality:.88},{width:1250,quality:.86},{width:1100,quality:.84},{width:1400,quality:.90},{width:1250,quality:.88}];
  var lastError=null;
  for(var attempt=0;attempt<profiles.length;attempt++){
+  photoAiAttempts++;
   try{return await solveWithAiOnce(file,profiles[attempt])}
   catch(e){
    lastError=e;
@@ -1665,7 +1682,8 @@ function isCleanOcrCandidate(text){
  if(!/^[0-9+\-×÷\/().^%!πexy=<>;| ]+$/i.test(candidate))return '';
  try{solvePhotoText(candidate);return candidate}catch(e){return ''}
 }
-async function readPhoto(file){
+async function readPhoto(file,source){
+ photoSource=source||photoSource||'unknown';photoAiAttempts=0;
  photoLastFile=file;photoRetry.classList.remove('show');
  openPhoto();closeSolutionsFullscreen();photoResult.innerHTML='';photoResult.classList.remove('show');photoLastResult='';photoText.value='';
  photoPreview.src=URL.createObjectURL(file);photoPreview.classList.add('show');
@@ -1683,13 +1701,13 @@ async function readPhoto(file){
  try{
   photoCacheKey=await photoFingerprint(file);
   var cached=readCachedPhotoSolution(photoCacheKey);
-  if(cached){showAi(cached);return}
+  if(cached){showAi(cached);reportUsage('success','','cache',cached.problems.length,started);return}
   try{
    var ai=await solveWithAi(file);
    saveCachedPhotoSolution(photoCacheKey,ai);
-   showAi(ai);
+   showAi(ai);reportUsage('success','','ai',ai.problems.length,started);
    return;
-  }catch(aiError){loadingText()}
+  }catch(aiError){var usageAiError=aiError;loadingText()}
   // Local fallback is deliberately narrow: verified long division, or one
   // clean short expression. A full worksheet never falls through to OCR text.
   try{
@@ -1704,7 +1722,7 @@ async function readPhoto(file){
     if(divisor&&dividend&&+divisor.text!==0){
      clearInterval(ticker);photoRetry.classList.remove('show');
      photoText.value=dividend.text+'÷'+divisor.text;
-     showPhotoSolution();
+     showPhotoSolution();reportUsage('success','','local',1,started);
      return;
     }
    }
@@ -1713,13 +1731,13 @@ async function readPhoto(file){
    if(candidate){
     clearInterval(ticker);photoRetry.classList.remove('show');
     photoText.value=candidate;
-    showPhotoSolution();
+    showPhotoSolution();reportUsage('success','','local',1,started);
     return;
    }
   }catch(localError){}
   clearInterval(ticker);
   photoText.value='';photoResult.innerHTML='';photoResult.classList.remove('show');closeSolutionsFullscreen();
-  photoRetry.classList.add('show');
+  photoRetry.classList.add('show');reportUsage('failure',usageReason(typeof usageAiError!=='undefined'?usageAiError:null),'ai',0,started);
   photoStatus.textContent='تعذر إكمال الحل مؤقتًا بعد عدة محاولات. اضغط «إعادة المحاولة» بعد قليل، ولن نعرض قراءة غير مؤكدة.';
  }catch(e){
   clearInterval(ticker);photoRetry.classList.add('show');
@@ -1732,8 +1750,8 @@ document.getElementById('chooseCamera').addEventListener('click',function(){clos
 document.getElementById('chooseAlbum').addEventListener('click',function(){closeSource();albumInput.click()});
 document.getElementById('chooseCancel').addEventListener('click',closeSource);
 sourceModal.addEventListener('click',function(e){if(e.target===sourceModal)closeSource()});
-albumInput.addEventListener('change',function(){if(albumInput.files&&albumInput.files[0])readPhoto(albumInput.files[0]);albumInput.value=''});
-photoInput.addEventListener('change',function(){if(photoInput.files&&photoInput.files[0])readPhoto(photoInput.files[0]);photoInput.value=''});
+albumInput.addEventListener('change',function(){if(albumInput.files&&albumInput.files[0])readPhoto(albumInput.files[0],'album');albumInput.value=''});
+photoInput.addEventListener('change',function(){if(photoInput.files&&photoInput.files[0])readPhoto(photoInput.files[0],'camera');photoInput.value=''});
 document.getElementById('photoSolve').addEventListener('click',showPhotoSolution);
 photoRetry.addEventListener('click',function(){if(photoLastFile)readPhoto(photoLastFile)});
 document.getElementById('photoAgain').addEventListener('click',function(){closePhoto();openSource()});
