@@ -1532,26 +1532,36 @@ function reportUsage(outcome,reason,method,problemCount,started){
 // hide/pagehide. No session or device identifier is created or sent.
 (function(){
  var visibleSince=document.visibilityState==='visible'?Date.now():null;
- function post(body){
-  try{
+ var wasHidden=document.visibilityState!=='visible',lastOpenAt=0;
+ function post(body,useBeacon){
+  if(useBeacon){try{
    if(navigator.sendBeacon&&navigator.sendBeacon(USAGE_EVENT_URL,new Blob([body],{type:'text/plain'})))return;
-  }catch(e){}
+  }catch(e){}}
   try{fetch(USAGE_EVENT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},keepalive:true,body:body}).catch(function(){})}catch(e){}
  }
- post(JSON.stringify({eventType:'open',deviceType:usageDeviceType(),durationMs:0}));
+ function logOpen(){
+  var now=Date.now();if(now-lastOpenAt<2000)return;lastOpenAt=now;
+  post(JSON.stringify({eventType:'open',deviceType:usageDeviceType(),durationMs:0}),false);
+ }
+ logOpen();
  function sendDuration(){
   if(visibleSince===null)return;
   var ms=Math.max(0,Date.now()-visibleSince);visibleSince=null;
   if(ms<500)return;
-  post(JSON.stringify({eventType:'session',deviceType:usageDeviceType(),durationMs:ms}));
+  post(JSON.stringify({eventType:'session',deviceType:usageDeviceType(),durationMs:ms}),true);
  }
+ // iOS home-screen apps are usually resumed from memory, not reloaded, so
+ // returning to the foreground must log a fresh open, not just restart timing.
  document.addEventListener('visibilitychange',function(){
-  if(document.visibilityState==='visible'){if(visibleSince===null)visibleSince=Date.now()}
-  else sendDuration();
+  if(document.visibilityState==='visible'){
+   if(wasHidden){wasHidden=false;logOpen()}
+   if(visibleSince===null)visibleSince=Date.now();
+  }else{wasHidden=true;sendDuration()}
  });
- window.addEventListener('pagehide',sendDuration);
+ window.addEventListener('pageshow',function(e){if(e.persisted){wasHidden=false;logOpen();if(visibleSince===null)visibleSince=Date.now()}});
+ window.addEventListener('pagehide',function(){wasHidden=true;sendDuration()});
  setInterval(function(){
-  if(document.visibilityState==='visible'&&visibleSince!==null&&Date.now()-visibleSince>=30000){sendDuration();visibleSince=Date.now()}
+  if(document.visibilityState==='visible'&&visibleSince!==null&&Date.now()-visibleSince>=10000){sendDuration();visibleSince=Date.now()}
  },5000);
 })();
 function usageReason(e){
