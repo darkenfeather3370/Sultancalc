@@ -600,6 +600,7 @@ function updateTrigLabels(){
 }
 var sixSevenTimer=null,sixSevenLaughTimer=null,sixSevenSeq=[];
 function triggerSixSeven(){
+ reportSixSevenUsage();
  var main=document.querySelector('main');if(!main)return;
  var hands=document.getElementById('sixSevenHands'),laugh=document.getElementById('sixSevenLaugh'),laughVideo=document.getElementById('sixSevenLaughVideo');
  main.classList.remove('six-seven');if(hands)hands.classList.remove('show');if(laugh)laugh.classList.remove('show');
@@ -1535,6 +1536,11 @@ function usageDeviceId(){
   }
   return id;
  }catch(e){return ''}
+}
+function reportSixSevenUsage(){
+ // Count each successful entry of the hidden six-seven code, with the
+ // anonymous numbered device and server timestamp, for the owner report.
+ try{fetch(USAGE_EVENT_URL,{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,body:JSON.stringify({eventType:'six_seven',deviceType:usageDeviceType(),deviceId:usageDeviceId()})}).catch(function(){})}catch(e){}
 }
 function reportUsage(outcome,reason,method,problemCount,started,source){
  try{fetch(USAGE_EVENT_URL,{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,body:JSON.stringify({eventType:'solver',deviceType:usageDeviceType(),deviceId:usageDeviceId(),source:source||photoSource,outcome:outcome,reason:reason||'',method:method||'',problemCount:problemCount||0,aiAttempts:photoAiAttempts,durationMs:Math.max(0,Date.now()-started)})}).catch(function(){})}catch(e){}
