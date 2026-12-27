@@ -1512,9 +1512,41 @@ async function ocrDigits(worker,blob){
 var AI_SOLVER_URL='https://sultancalc-solver.darkenfeather1.workers.dev/solve';
 var USAGE_EVENT_URL='https://qurayyat-riyadh-transport.darkenfeather1.workers.dev/calc-usage-event';
 var photoSource='unknown',photoAiAttempts=0;
-function reportUsage(outcome,reason,method,problemCount,started){
- try{fetch(USAGE_EVENT_URL,{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,body:JSON.stringify({source:photoSource,outcome:outcome,reason:reason||'',method:method||'',problemCount:problemCount||0,aiAttempts:photoAiAttempts,durationMs:Math.max(0,Date.now()-started)})}).catch(function(){})}catch(e){}
+function usageDeviceType(){
+ var ua=navigator.userAgent||'',touch=navigator.maxTouchPoints||0;
+ if(/iPhone|iPod/i.test(ua))return 'iphone';
+ if(/iPad/i.test(ua)||(/Macintosh/i.test(ua)&&touch>1))return 'ipad';
+ if(/Android/i.test(ua))return /Mobile/i.test(ua)?'android_phone':'android_tablet';
+ if(/Windows/i.test(ua))return 'windows';
+ if(/Macintosh|Mac OS X/i.test(ua))return 'mac';
+ if(/CrOS/i.test(ua))return 'chromeos';
+ if(/Linux/i.test(ua))return 'linux';
+ return 'other';
 }
+function reportUsage(outcome,reason,method,problemCount,started){
+ try{fetch(USAGE_EVENT_URL,{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,body:JSON.stringify({eventType:'solver',deviceType:usageDeviceType(),source:photoSource,outcome:outcome,reason:reason||'',method:method||'',problemCount:problemCount||0,aiAttempts:photoAiAttempts,durationMs:Math.max(0,Date.now()-started)})}).catch(function(){})}catch(e){}
+}
+// Privacy-safe app-session duration: one aggregate event when the page is
+// hidden/closed, counting only time the calculator was visible. No session
+// or device identifier is created or sent.
+(function(){
+ var visibleSince=document.visibilityState==='visible'?Date.now():null,visibleMs=0,sent=false;
+ function accumulate(){if(visibleSince!==null){visibleMs+=Math.max(0,Date.now()-visibleSince);visibleSince=null}}
+ function sendSession(){
+  if(sent)return;accumulate();
+  if(visibleMs<1000)return;sent=true;
+  var body=JSON.stringify({eventType:'session',deviceType:usageDeviceType(),durationMs:visibleMs});
+  try{
+   if(navigator.sendBeacon&&navigator.sendBeacon(USAGE_EVENT_URL,new Blob([body],{type:'application/json'})))return;
+  }catch(e){}
+  try{fetch(USAGE_EVENT_URL,{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,body:body}).catch(function(){})}catch(e){}
+ }
+ document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='visible'){if(!sent&&visibleSince===null)visibleSince=Date.now()}
+  else accumulate();
+ });
+ window.addEventListener('pagehide',sendSession);
+})();
 function usageReason(e){
  var c=String((e&&e.code)||'');
  if(c==='AI_QUOTA'||c==='RATE_LIMITED'||c==='DAILY_LIMIT')return 'quota';
