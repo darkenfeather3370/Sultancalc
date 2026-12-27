@@ -986,7 +986,7 @@ var photoBtn=document.getElementById('photoMathBtn'),photoInput=document.getElem
 function openPhoto(){photoModal.classList.add('open')}
 function openSource(){sourceModal.classList.add('open')}
 function closeSource(){sourceModal.classList.remove('open')}
-function closePhoto(){photoModal.classList.remove('open','solutions-fullscreen')}
+function closePhoto(){if(typeof abandonSolveTracking==='function')abandonSolveTracking('user_closed');photoModal.classList.remove('open','solutions-fullscreen')}
 function normalizeMath(raw){
  var t=String(raw||'').replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)}).replace(/[۰-۹]/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)});
  t=t.replace(/الجذر\s*التكعيبي\s*(?:لـ|ل)?/g,' cbrt ').replace(/الجذر\s*التربيعي\s*(?:لـ|ل)?/g,' sqrt ');
@@ -1536,9 +1536,33 @@ function usageDeviceId(){
   return id;
  }catch(e){return ''}
 }
-function reportUsage(outcome,reason,method,problemCount,started){
- try{fetch(USAGE_EVENT_URL,{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,body:JSON.stringify({eventType:'solver',deviceType:usageDeviceType(),deviceId:usageDeviceId(),source:photoSource,outcome:outcome,reason:reason||'',method:method||'',problemCount:problemCount||0,aiAttempts:photoAiAttempts,durationMs:Math.max(0,Date.now()-started)})}).catch(function(){})}catch(e){}
+function reportUsage(outcome,reason,method,problemCount,started,source){
+ try{fetch(USAGE_EVENT_URL,{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,body:JSON.stringify({eventType:'solver',deviceType:usageDeviceType(),deviceId:usageDeviceId(),source:source||photoSource,outcome:outcome,reason:reason||'',method:method||'',problemCount:problemCount||0,aiAttempts:photoAiAttempts,durationMs:Math.max(0,Date.now()-started)})}).catch(function(){})}catch(e){}
 }
+// An operation the user abandons while waiting (closes the solver, picks
+// another photo, or leaves/closes the app before a result) is reported once
+// as outcome "incomplete", distinct from a service "failure" (unable to
+// solve). The late result, if it ever arrives, is not reported again.
+var activeSolve=null,activeSolveSeq=0;
+function beginSolveTracking(source){
+ activeSolve={id:++activeSolveSeq,started:Date.now(),source:source||photoSource,reported:false};
+ return activeSolve;
+}
+function finishSolveTracking(op,outcome,reason,method,problemCount){
+ if(!op||op.reported)return false;
+ op.reported=true;
+ if(activeSolve===op)activeSolve=null;
+ reportUsage(outcome,reason,method,problemCount,op.started,op.source);
+ return true;
+}
+function abandonSolveTracking(reason){
+ if(activeSolve&&!activeSolve.reported)
+  finishSolveTracking(activeSolve,'incomplete',reason||'user_closed','ai',0);
+}
+document.addEventListener('visibilitychange',function(){
+ if(document.visibilityState==='hidden')abandonSolveTracking('app_hidden');
+});
+window.addEventListener('pagehide',function(){abandonSolveTracking('page_closed')});
 // Privacy-safe usage logging: an "open" event is sent immediately so the
 // session/device/time are recorded even if iOS kills the home-screen app
 // without pagehide. Visible-duration chunks are then sent every 30s and on
@@ -1750,7 +1774,9 @@ async function readPhoto(file,source){
  photoLastFile=file;photoRetry.classList.remove('show');
  openPhoto();closeSolutionsFullscreen();photoResult.innerHTML='';photoResult.classList.remove('show');photoLastResult='';photoText.value='';
  photoPreview.src=URL.createObjectURL(file);photoPreview.classList.add('show');
- var started=Date.now();
+ if(activeSolve&&!activeSolve.reported)abandonSolveTracking('cancelled');
+ var solveOp=beginSolveTracking(photoSource);
+ var started=solveOp.started;
  function loadingText(){photoStatus.textContent='جارٍ حل المسألة… '+Math.round((Date.now()-started)/1000)+' ثانية. انتظر ولا تغلق النافذة'}
  loadingText();
  var ticker=setInterval(loadingText,1000);
@@ -1764,11 +1790,11 @@ async function readPhoto(file,source){
  try{
   photoCacheKey=await photoFingerprint(file);
   var cached=readCachedPhotoSolution(photoCacheKey);
-  if(cached){showAi(cached);reportUsage('success','','cache',cached.problems.length,started);return}
+  if(cached){showAi(cached);finishSolveTracking(solveOp,'success','','cache',cached.problems.length);return}
   try{
    var ai=await solveWithAi(file);
    saveCachedPhotoSolution(photoCacheKey,ai);
-   showAi(ai);reportUsage('success','','ai',ai.problems.length,started);
+   showAi(ai);finishSolveTracking(solveOp,'success','','ai',ai.problems.length);
    return;
   }catch(aiError){var usageAiError=aiError;loadingText()}
   // Local fallback is deliberately narrow: verified long division, or one
@@ -1785,7 +1811,7 @@ async function readPhoto(file,source){
     if(divisor&&dividend&&+divisor.text!==0){
      clearInterval(ticker);photoRetry.classList.remove('show');
      photoText.value=dividend.text+'÷'+divisor.text;
-     showPhotoSolution();reportUsage('success','','local',1,started);
+     showPhotoSolution();finishSolveTracking(solveOp,'success','','local',1);
      return;
     }
    }
@@ -1794,16 +1820,17 @@ async function readPhoto(file,source){
    if(candidate){
     clearInterval(ticker);photoRetry.classList.remove('show');
     photoText.value=candidate;
-    showPhotoSolution();reportUsage('success','','local',1,started);
+    showPhotoSolution();finishSolveTracking(solveOp,'success','','local',1);
     return;
    }
   }catch(localError){}
   clearInterval(ticker);
   photoText.value='';photoResult.innerHTML='';photoResult.classList.remove('show');closeSolutionsFullscreen();
-  photoRetry.classList.add('show');reportUsage('failure',usageReason(typeof usageAiError!=='undefined'?usageAiError:null),'ai',0,started);
+  photoRetry.classList.add('show');finishSolveTracking(solveOp,'failure',usageReason(typeof usageAiError!=='undefined'?usageAiError:null),'ai',0);
   photoStatus.textContent='تعذر إكمال الحل مؤقتًا بعد عدة محاولات. اضغط «إعادة المحاولة» بعد قليل، ولن نعرض قراءة غير مؤكدة.';
  }catch(e){
   clearInterval(ticker);photoRetry.classList.add('show');
+  finishSolveTracking(solveOp,'failure',usageReason(e),'ai',0);
   photoStatus.textContent='تعذر إكمال الحل مؤقتًا. اضغط «إعادة المحاولة» بعد قليل.';
  }
 }
@@ -1817,7 +1844,7 @@ albumInput.addEventListener('change',function(){if(albumInput.files&&albumInput.
 photoInput.addEventListener('change',function(){if(photoInput.files&&photoInput.files[0])readPhoto(photoInput.files[0],'camera');photoInput.value=''});
 document.getElementById('photoSolve').addEventListener('click',showPhotoSolution);
 photoRetry.addEventListener('click',function(){if(photoLastFile)readPhoto(photoLastFile)});
-document.getElementById('photoAgain').addEventListener('click',function(){closePhoto();openSource()});
+document.getElementById('photoAgain').addEventListener('click',function(){abandonSolveTracking('cancelled');closePhoto();openSource()});
 document.getElementById('photoClose').addEventListener('click',closePhoto);
 document.getElementById('photoSolutionsClose').addEventListener('click',function(e){e.stopPropagation();closeSolutionsFullscreen()});
 photoResult.addEventListener('click',function(){if(!photoModal.classList.contains('solutions-fullscreen'))openSolutionsFullscreen()});
