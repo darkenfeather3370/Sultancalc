@@ -1523,13 +1523,27 @@ function usageDeviceType(){
  if(/Linux/i.test(ua))return 'linux';
  return 'other';
 }
+function usageDeviceId(){
+ // Anonymous random ID stored only on this device/browser, so the owner's
+ // report can tell different iPhones apart (iPhone #1, iPhone #2, ...).
+ // It contains no name, account, phone number, or hardware identifier.
+ try{
+  var id=localStorage.getItem('sultancalc-anon-device-id');
+  if(!id){
+   id=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'dev-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,14);
+   localStorage.setItem('sultancalc-anon-device-id',id);
+  }
+  return id;
+ }catch(e){return ''}
+}
 function reportUsage(outcome,reason,method,problemCount,started){
- try{fetch(USAGE_EVENT_URL,{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,body:JSON.stringify({eventType:'solver',deviceType:usageDeviceType(),source:photoSource,outcome:outcome,reason:reason||'',method:method||'',problemCount:problemCount||0,aiAttempts:photoAiAttempts,durationMs:Math.max(0,Date.now()-started)})}).catch(function(){})}catch(e){}
+ try{fetch(USAGE_EVENT_URL,{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,body:JSON.stringify({eventType:'solver',deviceType:usageDeviceType(),deviceId:usageDeviceId(),source:photoSource,outcome:outcome,reason:reason||'',method:method||'',problemCount:problemCount||0,aiAttempts:photoAiAttempts,durationMs:Math.max(0,Date.now()-started)})}).catch(function(){})}catch(e){}
 }
 // Privacy-safe usage logging: an "open" event is sent immediately so the
 // session/device/time are recorded even if iOS kills the home-screen app
 // without pagehide. Visible-duration chunks are then sent every 30s and on
-// hide/pagehide. No session or device identifier is created or sent.
+// hide/pagehide. Only an anonymous random device ID (see usageDeviceId)
+// is sent, so different devices of the same type can be told apart.
 (function(){
  var visibleSince=document.visibilityState==='visible'?Date.now():null;
  var wasHidden=document.visibilityState!=='visible',lastOpenAt=0;
@@ -1541,14 +1555,14 @@ function reportUsage(outcome,reason,method,problemCount,started){
  }
  function logOpen(){
   var now=Date.now();if(now-lastOpenAt<2000)return;lastOpenAt=now;
-  post(JSON.stringify({eventType:'open',deviceType:usageDeviceType(),durationMs:0}),false);
+  post(JSON.stringify({eventType:'open',deviceType:usageDeviceType(),deviceId:usageDeviceId(),durationMs:0}),false);
  }
  logOpen();
  function sendDuration(){
   if(visibleSince===null)return;
   var ms=Math.max(0,Date.now()-visibleSince);visibleSince=null;
   if(ms<500)return;
-  post(JSON.stringify({eventType:'session',deviceType:usageDeviceType(),durationMs:ms}),true);
+  post(JSON.stringify({eventType:'session',deviceType:usageDeviceType(),deviceId:usageDeviceId(),durationMs:ms}),true);
  }
  // iOS home-screen apps are usually resumed from memory, not reloaded, so
  // returning to the foreground must log a fresh open, not just restart timing.
