@@ -1601,9 +1601,34 @@ function checkDailyCap(env) {
   return true;
 }
 
+
+function englishProseWordCount(text) {
+  const words = String(text || '').match(/[A-Za-z]{3,}/g) || [];
+  // Single-letter variables/points and common math function names are not prose.
+  return words.filter(word => !/^(sin|cos|tan|log|ln|exp|lim|max|min|mod)$/i.test(word)).length;
+}
+function isArabicSolution(result) {
+  if (!result || result.readable !== true) return true;
+  const items = Array.isArray(result.problems) ? result.problems :
+    (typeof result.problem === 'string' ? [{problem: result.problem, answer: result.answer, steps: result.steps}] : []);
+  if (!items.length) return false;
+  return items.every(item => {
+    const problem = String(item?.problem || '');
+    const answer = String(item?.answer || '');
+    const steps = Array.isArray(item?.steps) ? item.steps.map(String).join('\n') : String(item?.steps || '');
+    // Reject English problem/answer/steps so the next model can retry in Arabic.
+    // Purely numeric/symbolic answers are fine; explanatory steps must contain Arabic.
+    return englishProseWordCount(problem) < 3 &&
+      englishProseWordCount(answer) < 2 &&
+      /[\u0600-\u06FF]/.test(steps) &&
+      englishProseWordCount(steps) < 3;
+  });
+}
+
 const PROMPT = `أنت خبير رياضيات ومعلم. انظر إلى الصورة كاملة وتعرّف على كل مسألة رياضية مستقلة فيها، سواء كانت مسألة واحدة أو عدة مسائل في صفحة A4 أو جزء كبير من صفحة، مطبوعة أو بخط اليد، بالعربية أو الإنجليزية، وبكل أشكالها: قسمة مطولة بقوس (المقسوم عليه خارج القوس والمقسوم داخله، مثل 7 خارج القوس و2128 داخله تعني 2128÷7)، كسور، جذور، معادلات، متباينات، أنظمة، مثلثات، لوغاريتمات، تفاضل وتكامل، هندسة، ومسائل كلامية.
 رتّب المسائل بنفس ترتيب ظهورها في الصورة من الأعلى إلى الأسفل، ومن اليمين إلى اليسار عند تساوي الصف، ولا تدمج مسائل مستقلة ولا تكرر المسألة نفسها. نظام المعادلات أو المسألة متعددة الأجزاء المرتبطة ببعضها تُعد مسألة واحدة. تجاهل أرقام الصفحات والعناوين والزخارف وأي نص لا يطلب حلًا رياضيًا.
-لكل مسألة أضف عنصرًا مستقلًا في problems: أعد كتابة المسألة بصيغة قياسية واضحة في problem، ثم حلها بدقة مع خطوات عربية مرتبة في steps، والنتيجة النهائية في answer.
+قاعدة لغة إلزامية لا استثناء فيها: مهما كانت لغة المسألة في الصورة (إنجليزية أو غيرها)، اكتب problem وanswer وكل خطوة في steps باللغة العربية فقط. ترجم نص المسألة الإنجليزي إلى العربية في problem، واشرح الحل كاملًا بالعربية، ولا تستخدم أي كلمات إنجليزية في الشرح أو النتيجة. يُسمح فقط بالرموز الرياضية وأسماء المتغيرات والنقاط مثل x وy وA وB وG والأرقام والوحدات المختصرة عند الضرورة. قبل إخراج JSON راجع كل حقل: إذا وجدت جملة أو عبارة إنجليزية فترجمها إلى العربية.
+لكل مسألة أضف عنصرًا مستقلًا في problems: أعد كتابة المسألة بالعربية بصيغة قياسية واضحة في problem، ثم حلها بدقة مع خطوات عربية مرتبة في steps، والنتيجة النهائية بالعربية في answer.
 resultValue لكل مسألة: القيمة العددية الواحدة كنص إذا كانت نتيجتها عددًا واحدًا، وإلا سلسلة فارغة.
 إذا لم تكن الصورة مسألة رياضية أو كانت غير مقروءة، اجعل readable=false وproblems قائمة فارغة ولا تخمّن.
 اكتب الرياضيات بصيغة مقروءة بسيطة برموز يونيكود مثل ≥ و≤ و∞ و√ و×، وبدون LaTeX وبدون علامة الدولار وبدون أقواس معقوفة. إذا كانت الصورة ورقة أسئلة أو اختبارًا فيه خيارات، حل كل سؤال مرقم واذكر حرف الخيار الصحيح في answer. تحقق من حساب كل مسألة قبل الإجابة، ولا تضف أي نص خارج JSON.`;
@@ -1624,7 +1649,7 @@ export default {
         service: 'sultancalc-solver',
         aiConfigured: Boolean(env.GEMINI_API_KEY),
         model: env.GEMINI_MODEL || 'gemini-3.5-flash',
-        solverVersion: 'multi-4-reliable-fallback',
+        solverVersion: 'multi-5-arabic-always',
       });
     }
     if (url.pathname !== '/solve' || request.method !== 'POST') {
@@ -1653,7 +1678,7 @@ export default {
       return json(request, { error: 'BAD_IMAGE', readable: false }, 400);
     }
 
-    const models = [env.GEMINI_MODEL || 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'].filter((m,i,a)=>a.indexOf(m)===i);
+    const models = [env.GEMINI_MODEL || 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash', 'gemini-flash-lite-latest'].filter((m,i,a)=>a.indexOf(m)===i);
     const requestBody = JSON.stringify({
       contents: [{
         parts: [
@@ -1695,7 +1720,7 @@ export default {
     // Worker, so one tap does not immediately fall back to local OCR.
     let quotaWaits = 0;
     for (let attempt = 0; attempt < 8 && !result; attempt++) {
-      if (attempt && lastError !== 'AI_QUOTA') {
+      if (attempt && lastError !== 'AI_QUOTA' && lastError !== 'AI_MODEL') {
         const waits = [2500, 7000, 15000, 30000, 45000];
         await new Promise(resolve => setTimeout(resolve, waits[Math.min(attempt - 1, waits.length - 1)] + Math.random() * 1000));
       } else if (attempt && attempt >= models.length) {
@@ -1718,8 +1743,11 @@ export default {
       }
       if (!upstream.ok) {
         lastStatus = upstream.status === 429 ? 429 : 502;
-        lastError = upstream.status === 429 ? 'AI_QUOTA' : 'AI_ERROR';
-        if (![429, 500, 502, 503, 504].includes(upstream.status)) break;
+        const retryable = [429, 500, 502, 503, 504].includes(upstream.status);
+        lastError = upstream.status === 429 ? 'AI_QUOTA' : (retryable ? 'AI_ERROR' : 'AI_MODEL');
+        // A model-specific failure (bad/unsupported model) must still try
+        // the fallback models before giving up.
+        if (!retryable && attempt >= models.length - 1) break;
         continue;
       }
       let data;
@@ -1730,7 +1758,13 @@ export default {
       if (!text || candidate?.finishReason === 'MAX_TOKENS') {
         lastStatus = 502; lastError = 'AI_BAD_RESPONSE'; continue;
       }
-      try { result = JSON.parse(text); }
+      try {
+        const parsed = JSON.parse(text);
+        if (!isArabicSolution(parsed)) {
+          lastStatus = 502; lastError = 'AI_BAD_RESPONSE'; continue;
+        }
+        result = parsed;
+      }
       catch { lastStatus = 502; lastError = 'AI_BAD_RESPONSE'; }
     }
     if (!result) {
