@@ -14,7 +14,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="app-version" content="integrated-calculator-responsive-autofit-20261226">
+<meta name="app-version" content="six-seven-report-fix-20261227">
 <title>الحاسبة المتكاملة</title>
 <link rel="icon" type="image/png" sizes="32x32" href="https://qurayyat-riyadh-transport.darkenfeather1.workers.dev/calculator-icon-yellow-glow-20261226-32.png?v=yellow-glow-20261226">
 <link rel="icon" type="image/png" sizes="192x192" href="https://qurayyat-riyadh-transport.darkenfeather1.workers.dev/calculator-icon-yellow-glow-20261226-192.png?v=yellow-glow-20261226">
@@ -1537,11 +1537,61 @@ function usageDeviceId(){
   return id;
  }catch(e){return ''}
 }
+var sixSevenFlushBusy=false;
+function flushSixSevenUsage(){
+ // Reliable delivery: pending activations are kept on-device until the
+ // server confirms each one, then retried on open/return/online. Sent as
+ // text/plain (a simple request, no CORS preflight) like the open events,
+ // which are known to arrive from iOS home-screen shortcuts.
+ if(sixSevenFlushBusy)return;
+ var pending=0;
+ try{pending=parseInt(localStorage.getItem('sultancalc-six-seven-pending')||'0',10)||0}catch(e){}
+ if(pending<=0)return;
+ sixSevenFlushBusy=true;
+ fetch(USAGE_EVENT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},keepalive:true,body:JSON.stringify({eventType:'six_seven',deviceType:usageDeviceType(),deviceId:usageDeviceId()})})
+ .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
+ .then(function(d){
+  sixSevenFlushBusy=false;
+  if(d&&d.ok){
+   try{var left=Math.max(0,(parseInt(localStorage.getItem('sultancalc-six-seven-pending')||'0',10)||0)-1);localStorage.setItem('sultancalc-six-seven-pending',String(left))}catch(e){}
+   flushSixSevenUsage();
+  }
+ })
+ .catch(function(){sixSevenFlushBusy=false});
+}
 function reportSixSevenUsage(){
  // Count each successful entry of the hidden six-seven code, with the
  // anonymous numbered device and server timestamp, for the owner report.
- try{fetch(USAGE_EVENT_URL,{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,body:JSON.stringify({eventType:'six_seven',deviceType:usageDeviceType(),deviceId:usageDeviceId()})}).catch(function(){})}catch(e){}
+ try{var n=(parseInt(localStorage.getItem('sultancalc-six-seven-pending')||'0',10)||0)+1;localStorage.setItem('sultancalc-six-seven-pending',String(n))}catch(e){}
+ flushSixSevenUsage();
 }
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')flushSixSevenUsage()});
+window.addEventListener('online',flushSixSevenUsage);
+setTimeout(flushSixSevenUsage,1500);
+// Self-update: iOS home-screen shortcuts resume the old page from memory and
+// may never reload, so new code (like six-seven counting) never runs there.
+// On open and on each return to the foreground, check the live app-version
+// and reload once if a newer version is published.
+(function(){
+ var current=(document.querySelector('meta[name="app-version"]')||{}).content||'';
+ var checking=false,lastCheck=0;
+ function checkVersion(){
+  if(checking||document.visibilityState!=='visible'||Date.now()-lastCheck<60000)return;
+  checking=true;lastCheck=Date.now();
+  fetch('version.json?version-check='+Date.now(),{cache:'no-store'})
+  .then(function(r){return r.json()})
+  .then(function(d){
+   checking=false;
+   var m=d&&d.version?[null,d.version]:null;
+   if(m&&m[1]&&m[1]!==current){
+    try{if(sessionStorage.getItem('sultancalc-updated-to')===m[1])return;sessionStorage.setItem('sultancalc-updated-to',m[1])}catch(e){}
+    location.replace(location.pathname+'?v='+encodeURIComponent(m[1]));
+   }
+  }).catch(function(){checking=false});
+ }
+ setTimeout(checkVersion,2500);
+ document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')setTimeout(checkVersion,800)});
+})();
 function reportUsage(outcome,reason,method,problemCount,started,source){
  try{fetch(USAGE_EVENT_URL,{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,body:JSON.stringify({eventType:'solver',deviceType:usageDeviceType(),deviceId:usageDeviceId(),source:source||photoSource,outcome:outcome,reason:reason||'',method:method||'',problemCount:problemCount||0,aiAttempts:photoAiAttempts,durationMs:Math.max(0,Date.now()-started)})}).catch(function(){})}catch(e){}
 }
