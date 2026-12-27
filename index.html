@@ -14,7 +14,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="app-version" content="arabic-solver-20261227">
+<meta name="app-version" content="home-screen-reports-20261227">
 <title>الحاسبة المتكاملة</title>
 <link rel="icon" type="image/png" sizes="32x32" href="https://qurayyat-riyadh-transport.darkenfeather1.workers.dev/calculator-icon-yellow-glow-20261226-32.png?v=yellow-glow-20261226">
 <link rel="icon" type="image/png" sizes="192x192" href="https://qurayyat-riyadh-transport.darkenfeather1.workers.dev/calculator-icon-yellow-glow-20261226-192.png?v=yellow-glow-20261226">
@@ -1524,7 +1524,20 @@ function usageDeviceType(){
  if(/Linux/i.test(ua))return 'linux';
  return 'other';
 }
+function isHomeScreenLaunch(){
+ // Sultan's rule (2026-12-27): reports count ONLY launches from the
+ // home-screen icon. iOS home-screen icons report navigator.standalone;
+ // installed PWAs (Android/desktop) report display-mode: standalone.
+ // A normal Safari/Chrome tab is a browser launch and is never counted.
+ try{
+  if(navigator.standalone===true)return true;
+  if(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)return true;
+ }catch(e){}
+ return false;
+}
+var HOME_SCREEN_LAUNCH=isHomeScreenLaunch();
 function usageDeviceId(){
+ if(!HOME_SCREEN_LAUNCH)return ''; // browser launch: no numbered device
  // Anonymous random ID stored only on this device/browser, so the owner's
  // report can tell different iPhones apart (iPhone #1, iPhone #2, ...).
  // It contains no name, account, phone number, or hardware identifier.
@@ -1543,12 +1556,12 @@ function flushSixSevenUsage(){
  // server confirms each one, then retried on open/return/online. Sent as
  // text/plain (a simple request, no CORS preflight) like the open events,
  // which are known to arrive from iOS home-screen shortcuts.
- if(sixSevenFlushBusy)return;
+ if(!HOME_SCREEN_LAUNCH||sixSevenFlushBusy)return;
  var pending=0;
  try{pending=parseInt(localStorage.getItem('sultancalc-six-seven-pending')||'0',10)||0}catch(e){}
  if(pending<=0)return;
  sixSevenFlushBusy=true;
- fetch(USAGE_EVENT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},keepalive:true,body:JSON.stringify({eventType:'six_seven',deviceType:usageDeviceType(),deviceId:usageDeviceId()})})
+ fetch(USAGE_EVENT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},keepalive:true,body:JSON.stringify({eventType:'six_seven',deviceType:usageDeviceType(),deviceId:usageDeviceId(),launchMode:'home_screen'})})
  .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
  .then(function(d){
   sixSevenFlushBusy=false;
@@ -1560,6 +1573,7 @@ function flushSixSevenUsage(){
  .catch(function(){sixSevenFlushBusy=false});
 }
 function reportSixSevenUsage(){
+ if(!HOME_SCREEN_LAUNCH)return; // browser launch: animation only, not counted
  // Count each successful entry of the hidden six-seven code, with the
  // anonymous numbered device and server timestamp, for the owner report.
  try{var n=(parseInt(localStorage.getItem('sultancalc-six-seven-pending')||'0',10)||0)+1;localStorage.setItem('sultancalc-six-seven-pending',String(n))}catch(e){}
@@ -1593,7 +1607,8 @@ setTimeout(flushSixSevenUsage,1500);
  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')setTimeout(checkVersion,800)});
 })();
 function reportUsage(outcome,reason,method,problemCount,started,source){
- try{fetch(USAGE_EVENT_URL,{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,body:JSON.stringify({eventType:'solver',deviceType:usageDeviceType(),deviceId:usageDeviceId(),source:source||photoSource,outcome:outcome,reason:reason||'',method:method||'',problemCount:problemCount||0,aiAttempts:photoAiAttempts,durationMs:Math.max(0,Date.now()-started)})}).catch(function(){})}catch(e){}
+ if(!HOME_SCREEN_LAUNCH)return; // browser launch: solver works, not counted
+ try{fetch(USAGE_EVENT_URL,{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,body:JSON.stringify({eventType:'solver',deviceType:usageDeviceType(),deviceId:usageDeviceId(),launchMode:'home_screen',source:source||photoSource,outcome:outcome,reason:reason||'',method:method||'',problemCount:problemCount||0,aiAttempts:photoAiAttempts,durationMs:Math.max(0,Date.now()-started)})}).catch(function(){})}catch(e){}
 }
 // An operation the user abandons while waiting (closes the solver, picks
 // another photo, or leaves/closes the app before a result) is reported once
@@ -1625,6 +1640,7 @@ window.addEventListener('pagehide',function(){abandonSolveTracking('page_closed'
 // hide/pagehide. Only an anonymous random device ID (see usageDeviceId)
 // is sent, so different devices of the same type can be told apart.
 (function(){
+ if(!HOME_SCREEN_LAUNCH)return; // browser launch: no open/session reporting
  var visibleSince=document.visibilityState==='visible'?Date.now():null;
  var wasHidden=document.visibilityState!=='visible',lastOpenAt=0;
  function post(body,useBeacon){
@@ -1635,14 +1651,14 @@ window.addEventListener('pagehide',function(){abandonSolveTracking('page_closed'
  }
  function logOpen(){
   var now=Date.now();if(now-lastOpenAt<2000)return;lastOpenAt=now;
-  post(JSON.stringify({eventType:'open',deviceType:usageDeviceType(),deviceId:usageDeviceId(),durationMs:0}),false);
+  post(JSON.stringify({eventType:'open',deviceType:usageDeviceType(),deviceId:usageDeviceId(),launchMode:'home_screen',durationMs:0}),false);
  }
  logOpen();
  function sendDuration(){
   if(visibleSince===null)return;
   var ms=Math.max(0,Date.now()-visibleSince);visibleSince=null;
   if(ms<500)return;
-  post(JSON.stringify({eventType:'session',deviceType:usageDeviceType(),deviceId:usageDeviceId(),durationMs:ms}),true);
+  post(JSON.stringify({eventType:'session',deviceType:usageDeviceType(),deviceId:usageDeviceId(),launchMode:'home_screen',durationMs:ms}),true);
  }
  // iOS home-screen apps are usually resumed from memory, not reloaded, so
  // returning to the foreground must log a fresh open, not just restart timing.
