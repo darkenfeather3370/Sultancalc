@@ -14,7 +14,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="app-version" content="six-seven-report-fix-20261227">
+<meta name="app-version" content="solver-speed-20261227">
 <title>الحاسبة المتكاملة</title>
 <link rel="icon" type="image/png" sizes="32x32" href="https://qurayyat-riyadh-transport.darkenfeather1.workers.dev/calculator-icon-yellow-glow-20261226-32.png?v=yellow-glow-20261226">
 <link rel="icon" type="image/png" sizes="192x192" href="https://qurayyat-riyadh-transport.darkenfeather1.workers.dev/calculator-icon-yellow-glow-20261226-192.png?v=yellow-glow-20261226">
@@ -1681,13 +1681,13 @@ function compressImageForAi(file,profile){
     if(img.width<1100)scale=Math.min(scale,Math.max(1,targetWidth/Math.max(img.width,1)));
     scale=Math.max(.25,Math.min(scale,3));
     var iw=Math.max(1,Math.round(img.width*scale)),ih=Math.max(1,Math.round(img.height*scale));
-    var banner=Math.max(150,Math.round(iw*0.24));
+    var banner=Math.max(84,Math.round(iw*0.115));
     var c=document.createElement('canvas');
     c.width=iw;c.height=ih+banner;
     var ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
     ctx.fillStyle='#000';ctx.textAlign='left';ctx.textBaseline='top';
-    var fs=Math.max(24,Math.round(iw*0.034));ctx.font='bold '+fs+'px Arial,sans-serif';
-    var note=['Solve ALL numbered questions below. Do not stop at first.','problem: every question numbered 1) 2) 3) ...','answer: every final answer numbered in same order.','steps: one numbered entry per question. Plain math, no LaTeX.'];
+    var fs=Math.max(20,Math.round(iw*0.026));ctx.font='bold '+fs+'px Arial,sans-serif';
+    var note=['Solve ALL numbered questions below. Do not stop at first.','Number problem/answer/steps in same order. Plain math, no LaTeX.'];
     note.forEach(function(line,i){ctx.fillText(line,16,12+i*(fs+7))});
     ctx.drawImage(img,0,banner,iw,ih);
     URL.revokeObjectURL(url);
@@ -1776,7 +1776,7 @@ async function solveWithAiOnce(file,profile){
 async function solveWithAi(file){
  photoAiAttempts=0;
  // Rate/quota failures need real backoff; an immediate retry makes them worse.
- var profiles=[{width:1400,quality:.88},{width:1250,quality:.86},{width:1100,quality:.84},{width:1400,quality:.90},{width:1250,quality:.88}];
+ var profiles=[{width:1150,quality:.84},{width:1000,quality:.82},{width:1400,quality:.88},{width:1150,quality:.86},{width:1000,quality:.84}];
  var lastError=null;
  for(var attempt=0;attempt<profiles.length;attempt++){
   photoAiAttempts++;
@@ -1785,7 +1785,7 @@ async function solveWithAi(file){
    lastError=e;
    if(!e.retryable||attempt===profiles.length-1)throw e;
    var quota=e.status===429||e.code==='AI_QUOTA'||e.code==='RATE_LIMITED'||e.code==='DAILY_LIMIT';
-   var waits=quota?[45000,60000,75000,90000]:[5000,15000,30000,45000];
+   var waits=quota?[20000,35000,50000,65000]:[3000,8000,15000,25000];
    await solverDelay(waits[attempt]+Math.round(Math.random()*1500));
   }
  }

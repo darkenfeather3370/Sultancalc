@@ -1653,7 +1653,7 @@ export default {
       return json(request, { error: 'BAD_IMAGE', readable: false }, 400);
     }
 
-    const models = [env.GEMINI_MODEL || 'gemini-3.5-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'].filter((m,i,a)=>a.indexOf(m)===i);
+    const models = [env.GEMINI_MODEL || 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'].filter((m,i,a)=>a.indexOf(m)===i);
     const requestBody = JSON.stringify({
       contents: [{
         parts: [
@@ -1693,10 +1693,15 @@ export default {
     let lastError = 'AI_ERROR';
     // Transient quota/model failures are retried with backoff inside the
     // Worker, so one tap does not immediately fall back to local OCR.
-    for (let attempt = 0; attempt < 6 && !result; attempt++) {
-      if (attempt) {
+    let quotaWaits = 0;
+    for (let attempt = 0; attempt < 8 && !result; attempt++) {
+      if (attempt && lastError !== 'AI_QUOTA') {
         const waits = [2500, 7000, 15000, 30000, 45000];
-        await new Promise(resolve => setTimeout(resolve, waits[attempt - 1] + Math.random() * 1000));
+        await new Promise(resolve => setTimeout(resolve, waits[Math.min(attempt - 1, waits.length - 1)] + Math.random() * 1000));
+      } else if (attempt && attempt >= models.length) {
+        // All models quota-limited: wait for the per-minute window.
+        quotaWaits++;
+        await new Promise(resolve => setTimeout(resolve, 20000 * quotaWaits + Math.random() * 1000));
       }
       let upstream;
       try {
