@@ -14,7 +14,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="app-version" content="copyright-info-icon-spin-20261229">
+<meta name="app-version" content="copyright-info-icon-outer-ring-20261229">
 <title>الحاسبة المتكاملة</title>
 <link rel="icon" type="image/png" sizes="32x32" href="https://qurayyat-riyadh-transport.darkenfeather1.workers.dev/calculator-icon-yellow-glow-20261226-32.png?v=yellow-glow-20261226">
 <link rel="icon" type="image/png" sizes="192x192" href="https://qurayyat-riyadh-transport.darkenfeather1.workers.dev/calculator-icon-yellow-glow-20261226-192.png?v=yellow-glow-20261226">
@@ -407,9 +407,9 @@ main.six-seven{animation:sixSevenSway 4s ease-in-out}
 @media (prefers-reduced-motion:reduce){.six-seven-laugh.show{animation:sixSevenLaughGentle 3s ease-in-out forwards}@keyframes sixSevenLaughGentle{0%,100%{opacity:0;transform:scale(.92)}20%,80%{opacity:1;transform:scale(1)}}}
 
 /* Floating golden info icon: overlay only, calculator size/measurements unchanged */
-.about-info{position:fixed;left:calc(env(safe-area-inset-left) + 12px);bottom:max(4px,calc(env(safe-area-inset-bottom) - 24px));z-index:60;isolation:isolate;width:24px;height:24px;border-radius:50%;border:1.5px solid #fff3b0;background:radial-gradient(circle at 35% 30%,#fff7ae 0%,#ffd83d 38%,#ff9d00 72%,#e65100 100%);color:#4a2400;font-family:Georgia,'Times New Roman',serif;font-size:15px;font-weight:900;font-style:italic;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 0 3px 1px rgba(255,213,79,.95),0 0 5px 1px rgba(255,143,0,.7);animation:aboutInfoFlame 1.5s ease-in-out infinite alternate}
-/* Rotating flame halo: outer extent kept within the previous glow (5px ring + 1px blur) */
-.about-info::before{content:"";position:absolute;inset:-5px;z-index:-1;border-radius:50%;background:conic-gradient(from 0deg,rgba(255,61,0,0) 0deg,rgba(255,143,0,.95) 55deg,rgba(255,235,59,1) 105deg,rgba(255,61,0,0) 170deg,rgba(255,143,0,.9) 235deg,rgba(255,213,79,1) 290deg,rgba(255,61,0,0) 360deg);filter:blur(1px);animation:aboutInfoSpin 2.4s linear infinite;pointer-events:none}
+.about-info{position:fixed;left:calc(env(safe-area-inset-left) + 12px);bottom:max(4px,calc(env(safe-area-inset-bottom) - 24px));z-index:60;isolation:isolate;width:24px;height:24px;border-radius:50%;border:1.5px solid #fff3b0;background:#ffd83d;color:#4a2400;font-family:Georgia,'Times New Roman',serif;font-size:15px;font-weight:900;font-style:italic;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 0 3px 1px rgba(255,213,79,.95),0 0 5px 1px rgba(255,143,0,.7);animation:aboutInfoFlame 1.5s ease-in-out infinite alternate}
+/* Rotating flame ring on the outer circumference only: interior masked out, outer extent unchanged (5px ring + 1px blur) */
+.about-info::before{content:"";position:absolute;inset:-5px;z-index:-1;border-radius:50%;background:conic-gradient(from 0deg,rgba(255,61,0,0) 0deg,rgba(255,143,0,.95) 55deg,rgba(255,235,59,1) 105deg,rgba(255,61,0,0) 170deg,rgba(255,143,0,.9) 235deg,rgba(255,213,79,1) 290deg,rgba(255,61,0,0) 360deg);filter:blur(1px);-webkit-mask:radial-gradient(circle closest-side,transparent 70%,#000 72%);mask:radial-gradient(circle closest-side,transparent 70%,#000 72%);animation:aboutInfoSpin 2.4s linear infinite;pointer-events:none}
 .about-info span{transform:translateY(-1px);text-shadow:0 1px 0 rgba(255,255,255,.75)}
 .about-info:active{transform:scale(.94)}
 @keyframes aboutInfoFlame{from{box-shadow:0 0 2px 1px rgba(255,213,79,.9),0 0 4px 1px rgba(255,143,0,.6);filter:brightness(1)}to{box-shadow:0 0 4px 1px rgba(255,235,59,1),0 0 5px 1px rgba(255,152,0,.85),0 0 6px 1px rgba(255,61,0,.45);filter:brightness(1.14)}}
