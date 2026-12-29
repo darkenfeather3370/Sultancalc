@@ -14,7 +14,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="app-version" content="copyright-info-icon-small-left-20261229">
+<meta name="app-version" content="copyright-info-icon-bottom-left-20261229">
 <title>الحاسبة المتكاملة</title>
 <link rel="icon" type="image/png" sizes="32x32" href="https://qurayyat-riyadh-transport.darkenfeather1.workers.dev/calculator-icon-yellow-glow-20261226-32.png?v=yellow-glow-20261226">
 <link rel="icon" type="image/png" sizes="192x192" href="https://qurayyat-riyadh-transport.darkenfeather1.workers.dev/calculator-icon-yellow-glow-20261226-192.png?v=yellow-glow-20261226">
@@ -407,10 +407,10 @@ main.six-seven{animation:sixSevenSway 4s ease-in-out}
 @media (prefers-reduced-motion:reduce){.six-seven-laugh.show{animation:sixSevenLaughGentle 3s ease-in-out forwards}@keyframes sixSevenLaughGentle{0%,100%{opacity:0;transform:scale(.92)}20%,80%{opacity:1;transform:scale(1)}}}
 
 /* Floating golden info icon: overlay only, calculator size/measurements unchanged */
-.about-info{position:fixed;left:calc(env(safe-area-inset-left) + 12px);bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:60;width:24px;height:24px;border-radius:50%;border:1.5px solid #fff3b0;background:radial-gradient(circle at 35% 30%,#fff7ae 0%,#ffd83d 38%,#ff9d00 72%,#e65100 100%);color:#4a2400;font-family:Georgia,'Times New Roman',serif;font-size:15px;font-weight:900;font-style:italic;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 0 4px 1px rgba(255,213,79,.95),0 0 8px 2px rgba(255,143,0,.7);animation:aboutInfoFlame 1.5s ease-in-out infinite alternate}
+.about-info{position:fixed;left:calc(env(safe-area-inset-left) + 12px);bottom:max(4px,calc(env(safe-area-inset-bottom) - 24px));z-index:60;width:24px;height:24px;border-radius:50%;border:1.5px solid #fff3b0;background:radial-gradient(circle at 35% 30%,#fff7ae 0%,#ffd83d 38%,#ff9d00 72%,#e65100 100%);color:#4a2400;font-family:Georgia,'Times New Roman',serif;font-size:15px;font-weight:900;font-style:italic;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 0 3px 1px rgba(255,213,79,.95),0 0 5px 1px rgba(255,143,0,.7);animation:aboutInfoFlame 1.5s ease-in-out infinite alternate}
 .about-info span{transform:translateY(-1px);text-shadow:0 1px 0 rgba(255,255,255,.75)}
 .about-info:active{transform:scale(.94)}
-@keyframes aboutInfoFlame{from{box-shadow:0 0 3px 1px rgba(255,213,79,.9),0 0 7px 1px rgba(255,143,0,.6);filter:brightness(1)}to{box-shadow:0 0 5px 1px rgba(255,235,59,1),0 0 8px 2px rgba(255,152,0,.85),0 0 9px 2px rgba(255,61,0,.45);filter:brightness(1.14)}}
+@keyframes aboutInfoFlame{from{box-shadow:0 0 2px 1px rgba(255,213,79,.9),0 0 4px 1px rgba(255,143,0,.6);filter:brightness(1)}to{box-shadow:0 0 4px 1px rgba(255,235,59,1),0 0 5px 1px rgba(255,152,0,.85),0 0 6px 1px rgba(255,61,0,.45);filter:brightness(1.14)}}
 .menu-list button.about-close{justify-content:center;text-align:center;padding:14px;font-size:17px;color:#4a2400;border-color:#b97a00;background:linear-gradient(180deg,#fff3a6,#ffd83d 45%,#ff9d00);box-shadow:0 4px 0 #b97a00,0 8px 18px rgba(255,143,0,.35),inset 0 1px 0 rgba(255,255,255,.8)}
 .menu-list button.about-close small{color:#7a3c00}
 .menu-list button.about-close:active{box-shadow:0 1px 0 #b97a00,0 4px 10px rgba(255,143,0,.3)}
